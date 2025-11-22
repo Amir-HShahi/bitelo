@@ -74,48 +74,65 @@ fi
 if docker ps -q -f name="${REDIS_NAME}" 2>/dev/null | grep -q .; then
   echo ">>> [$(date)] Redis container is already running"
 else
+  # Check if port is already in use by another process/container
+  if lsof -Pi :${REDIS_PORT} -sTCP:LISTEN -t >/dev/null 2>&1; then
+    echo ">>> [$(date)] WARNING: Port ${REDIS_PORT} is already in use!"
+    echo ">>> [$(date)] Checking for existing Redis processes..."
+
+    # Try to find and stop any conflicting Redis containers
+    EXISTING_REDIS=$(docker ps -q --filter "publish=${REDIS_PORT}")
+    if [ -n "${EXISTING_REDIS}" ]; then
+      echo ">>> [$(date)] Found conflicting container, stopping it..."
+      docker stop ${EXISTING_REDIS} || true
+      docker rm ${EXISTING_REDIS} || true
+    fi
+  fi
+
   # Check if Redis container exists but is stopped
   if docker ps -aq -f name="${REDIS_NAME}" 2>/dev/null | grep -q .; then
-    echo ">>> [$(date)] Starting existing Redis container..."
-    docker start "${REDIS_NAME}"
-  else
-    echo ">>> [$(date)] Creating new Redis container..."
-    if [ -n "${REDIS_PASSWORD}" ]; then
-      docker run -d \
-        --name "${REDIS_NAME}" \
-        --network "${NETWORK_NAME}" \
-        -v bitelo-redis-data:/data \
-        -p ${REDIS_PORT}:6379 \
-        --restart unless-stopped \
-        "${REDIS_IMAGE}" \
-        redis-server --requirepass "${REDIS_PASSWORD}"
-    else
-      docker run -d \
-        --name "${REDIS_NAME}" \
-        --network "${NETWORK_NAME}" \
-        -v bitelo-redis-data:/data \
-        -p ${REDIS_PORT}:6379 \
-        --restart unless-stopped \
-        "${REDIS_IMAGE}"
-    fi
+    echo ">>> [$(date)] Found existing Redis container..."
 
-    echo ">>> [$(date)] Waiting for Redis to be ready..."
-    for i in {1..30}; do
-      if [ -n "${REDIS_PASSWORD}" ]; then
-        if docker exec "${REDIS_NAME}" redis-cli -a "${REDIS_PASSWORD}" ping >/dev/null 2>&1; then
-          echo ">>> [$(date)] Redis is ready!"
-          break
-        fi
-      else
-        if docker exec "${REDIS_NAME}" redis-cli ping >/dev/null 2>&1; then
-          echo ">>> [$(date)] Redis is ready!"
-          break
-        fi
-      fi
-      echo ">>> [$(date)] Waiting for Redis... ($i/30)"
-      sleep 2
-    done
+    # Remove it and recreate to avoid port binding issues
+    echo ">>> [$(date)] Removing existing Redis container..."
+    docker rm -f "${REDIS_NAME}" 2>/dev/null || true
   fi
+
+  echo ">>> [$(date)] Creating new Redis container..."
+  if [ -n "${REDIS_PASSWORD}" ]; then
+    docker run -d \
+      --name "${REDIS_NAME}" \
+      --network "${NETWORK_NAME}" \
+      -v bitelo-redis-data:/data \
+      -p ${REDIS_PORT}:6379 \
+      --restart unless-stopped \
+      "${REDIS_IMAGE}" \
+      redis-server --requirepass "${REDIS_PASSWORD}"
+  else
+    docker run -d \
+      --name "${REDIS_NAME}" \
+      --network "${NETWORK_NAME}" \
+      -v bitelo-redis-data:/data \
+      -p ${REDIS_PORT}:6379 \
+      --restart unless-stopped \
+      "${REDIS_IMAGE}"
+  fi
+
+  echo ">>> [$(date)] Waiting for Redis to be ready..."
+  for i in {1..30}; do
+    if [ -n "${REDIS_PASSWORD}" ]; then
+      if docker exec "${REDIS_NAME}" redis-cli -a "${REDIS_PASSWORD}" ping >/dev/null 2>&1; then
+        echo ">>> [$(date)] Redis is ready!"
+        break
+      fi
+    else
+      if docker exec "${REDIS_NAME}" redis-cli ping >/dev/null 2>&1; then
+        echo ">>> [$(date)] Redis is ready!"
+        break
+      fi
+    fi
+    echo ">>> [$(date)] Waiting for Redis... ($i/30)"
+    sleep 2
+  done
 fi
 
 # APPLICATION DEPLOYMENT
