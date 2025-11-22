@@ -58,7 +58,14 @@ else
       "${POSTGRES_IMAGE}"
 
     echo ">>> [$(date)] Waiting for PostgreSQL to be ready..."
-    sleep 10
+    for i in {1..30}; do
+      if docker exec "${DB_NAME}" pg_isready -U "${DB_USER}" >/dev/null 2>&1; then
+        echo ">>> [$(date)] PostgreSQL is ready!"
+        break
+      fi
+      echo ">>> [$(date)] Waiting for PostgreSQL... ($i/30)"
+      sleep 2
+    done
   fi
 fi
 
@@ -73,17 +80,41 @@ else
     docker start "${REDIS_NAME}"
   else
     echo ">>> [$(date)] Creating new Redis container..."
-    docker run -d \
-      --name "${REDIS_NAME}" \
-      --network "${NETWORK_NAME}" \
-      -v bitelo-redis-data:/data \
-      -p ${REDIS_PORT}:6379 \
-      --restart unless-stopped \
-      ${REDIS_PASSWORD:+-c requirepass ${REDIS_PASSWORD}} \
-      "${REDIS_IMAGE}"
+    if [ -n "${REDIS_PASSWORD}" ]; then
+      docker run -d \
+        --name "${REDIS_NAME}" \
+        --network "${NETWORK_NAME}" \
+        -v bitelo-redis-data:/data \
+        -p ${REDIS_PORT}:6379 \
+        --restart unless-stopped \
+        "${REDIS_IMAGE}" \
+        redis-server --requirepass "${REDIS_PASSWORD}"
+    else
+      docker run -d \
+        --name "${REDIS_NAME}" \
+        --network "${NETWORK_NAME}" \
+        -v bitelo-redis-data:/data \
+        -p ${REDIS_PORT}:6379 \
+        --restart unless-stopped \
+        "${REDIS_IMAGE}"
+    fi
 
     echo ">>> [$(date)] Waiting for Redis to be ready..."
-    sleep 5
+    for i in {1..30}; do
+      if [ -n "${REDIS_PASSWORD}" ]; then
+        if docker exec "${REDIS_NAME}" redis-cli -a "${REDIS_PASSWORD}" ping >/dev/null 2>&1; then
+          echo ">>> [$(date)] Redis is ready!"
+          break
+        fi
+      else
+        if docker exec "${REDIS_NAME}" redis-cli ping >/dev/null 2>&1; then
+          echo ">>> [$(date)] Redis is ready!"
+          break
+        fi
+      fi
+      echo ">>> [$(date)] Waiting for Redis... ($i/30)"
+      sleep 2
+    done
   fi
 fi
 
