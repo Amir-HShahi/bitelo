@@ -9,6 +9,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import dev.burgerman.bitelo.model.PasswordResetToken;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.annotation.swagger.ApiInternalServerErrorResponse;
+import dev.burgerman.bitelo.model.annotation.RateLimit;
 import dev.burgerman.bitelo.model.annotation.swagger.ApiBearerAuth;
 import dev.burgerman.bitelo.model.annotation.swagger.ApiForbiddenResponse;
 import dev.burgerman.bitelo.model.annotation.swagger.ApiNotFoundResponse;
@@ -90,6 +91,7 @@ public class PasswordController {
     @ApiUnauthorizedResponse
     @ApiForbiddenResponse
     @ApiBearerAuth
+    @RateLimit(maxAttempts = 5, windowMinutes = 60)
     public void changePassword(@AuthenticationPrincipal User user, @Valid @RequestBody ChangePasswordRequest request) {
         passwordService.updateUserPassword(request.newPassword(), user);
     }

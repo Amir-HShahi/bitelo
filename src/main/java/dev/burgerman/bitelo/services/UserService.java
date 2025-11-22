@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.dto.LoginRequest;
+import dev.burgerman.bitelo.model.dto.PhoneChangeRequest;
 import dev.burgerman.bitelo.model.dto.RegistrationRequest;
 import dev.burgerman.bitelo.model.exception.InvalidCredentialsException;
 import dev.burgerman.bitelo.model.exception.UnverifiedUserException;
@@ -56,10 +57,6 @@ public class UserService {
         return user;
     }
 
-    public void logoutUser() {
-        // TODO
-    }
-
     private void ensureUserNotExists(RegistrationRequest request) {
         log.info("Checking if user with phone exists");
         if (userRepo.existsByPhoneNumber(request.phoneNumber())) {
@@ -71,5 +68,10 @@ public class UserService {
 
     private BCryptPasswordEncoder getEncoder() {
         return new BCryptPasswordEncoder(bcryptStrength);
+    }
+
+    public void updatePhoneNumber(User user, String newPhone) {
+        user.setPhoneNumber(newPhone);
+        userRepo.save(user);
     }
 }
