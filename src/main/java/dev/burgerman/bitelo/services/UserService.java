@@ -7,7 +7,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.dto.LoginRequest;
-import dev.burgerman.bitelo.model.dto.PhoneChangeRequest;
 import dev.burgerman.bitelo.model.dto.RegistrationRequest;
 import dev.burgerman.bitelo.model.exception.InvalidCredentialsException;
 import dev.burgerman.bitelo.model.exception.UnverifiedUserException;
