@@ -1,18 +1,16 @@
 package dev.burgerman.bitelo.services;
 
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Optional;
-import java.util.UUID;
 
-import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.burgerman.bitelo.model.Otp;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.exception.BadRequestException;
-import dev.burgerman.bitelo.repository.OtpRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -22,9 +20,10 @@ import lombok.extern.slf4j.Slf4j;
 public class OtpService {
     private static final int OTP_LENGTH = 6;
     private static final int OTP_EXPIRATION_MINUTES = 5;
+    private static final String OTP_KEY_PREFIX = "otp:";
 
-    private final OtpRepo otpRepo;
     private final SecureRandom random = new SecureRandom();
+    private final RedisTemplate<String, String> redisTemplate;
 
     private String generateCode() {
         StringBuilder otp = new StringBuilder();
@@ -36,7 +35,7 @@ public class OtpService {
 
     @Transactional
     public Otp createOtp(User user) {
-        invalidateExistingOtps(user.getId());
+        invalidateExistingOtps(user);
 
         log.info("Creating new OTP for user: {}", user.getId());
         String code = generateCode();
@@ -50,39 +49,40 @@ public class OtpService {
         otp.setVerified(false);
         otp.setUser(user);
 
-        return otpRepo.save(otp);
+        String key = getRedisKey(user);
+        redisTemplate.opsForValue().set(key, code, Duration.ofMinutes(OTP_EXPIRATION_MINUTES));
+
+        return otp;
     }
 
     @Transactional
     public void validateUserOtp(User user, String code) {
         String userId = user.getId().toString();
+        String key = getRedisKey(user);
+
         log.info("Finding valid OTP for user: {}", userId);
-        Optional<Otp> otpOptional = otpRepo.findByCodeAndUserIdAndVerifiedFalse(code, user.getId());
+        String storedCode = redisTemplate.opsForValue().get(key);
 
-        if (otpOptional.isEmpty()) {
-            log.warn("Provided code of user: {} is invalid");
-            throw new BadRequestException("Invalid code");
+        if (storedCode == null) {
+            log.warn("Provided code of user: {} is invalid or expired", userId);
+            throw new BadRequestException("Invalid or expired code");
         }
-        Otp otp = otpOptional.get();
 
-        if (otp.getExpiresAt().isBefore(LocalDateTime.now())) {
-            log.warn("Provided code of user: {} has expired", userId);
-            throw new BadRequestException("Code has expired");
+        if (!storedCode.equals(code)) {
+            log.warn("Provided code of user: {} is invalid", userId);
+            throw new BadRequestException("Invalid code");
         }
 
         log.info("Provided code of user: {} is valid", userId);
-        otp.setVerified(true);
-        otpRepo.save(otp);
+        redisTemplate.delete(key);
     }
 
-    private void invalidateExistingOtps(UUID userId) {
-        log.info("Invalidating existing OTPs of userId {}", userId);
-        otpRepo.deleteByUserIdAndVerifiedIsFalse(userId);
+    private void invalidateExistingOtps(User user) {
+        log.info("Invalidating existing OTPs of userId {}", user.getId());
+        redisTemplate.delete(getRedisKey(user));
     }
 
-    @Scheduled(fixedRate = 3600000)
-    private void cleanUpInvalidOtps() {
-        log.info("Cleaning expired OTPs");
-        otpRepo.deleteByExpiresAtBefore(LocalDateTime.now());
+    private String getRedisKey(User user) {
+        return OTP_KEY_PREFIX + user.getId().toString();
     }
 }
