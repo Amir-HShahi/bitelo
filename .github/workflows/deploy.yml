@@ -1,12 +1,6 @@
 name: CD - Deploy to cloud server
 
 on:
-  # deploy process only starts if application has dockerized and pushed to container registry
-  workflow_run:
-    workflows: ["Dockerize - Build Test and Push"]
-    # important: dockerize workflow must be running successfully
-    types:
-      - completed
   pull_request:
     branches:
       - master
@@ -25,7 +19,7 @@ jobs:
           # private key of server generated and server contains matching public key
           key: ${{ secrets.SERVER_SSH_KEY }}
           # Pass all required secrets to the deployment script
-          envs: GHCR_TOKEN,DB_USER,DB_PASSWORD,DB_DATABASE,JWT_SECRET,SMS_PASSWORD
+          envs: GHCR_TOKEN,DB_USER,DB_PASSWORD,DB_DATABASE,JWT_SECRET,SMS_PASSWORD,REDIS_HOST,REDIS_PASSWORD
           script: |
             cd /opt/burgerman
 
@@ -36,6 +30,8 @@ jobs:
             export DB_DATABASE="${DB_DATABASE}"
             export JWT_SECRET="${JWT_SECRET}"
             export SMS_PASSWORD="${SMS_PASSWORD}"
+            export REDIS_HOST="${REDIS_HOST}"
+            export REDIS_PASSWORD="${REDIS_PASSWORD}"
 
             # Run deployment script
             ./deploy.sh
@@ -46,3 +42,5 @@ jobs:
           DB_DATABASE: ${{ secrets.DB_DATABASE }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           SMS_PASSWORD: ${{ secrets.SMS_PASSWORD }}
+          REDIS_HOST: ${{ secrets.REDIS_HOST }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}

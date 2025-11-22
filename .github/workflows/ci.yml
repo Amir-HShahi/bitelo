@@ -23,6 +23,16 @@ jobs:
           --health-timeout=5s
           --health-retries=5
 
+      redis:
+        image: redis:latest
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +49,13 @@ jobs:
             sleep 3
           done
 
+      - name: Wait for Redis to be ready
+        run: |
+          until redis-cli -h localhost -p 6379 ping; do
+            echo "Waiting for redis..."
+            sleep 3
+          done
+
       - name: Build and test with Maven
         env:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
@@ -46,4 +63,6 @@ jobs:
           SMS_PASSWORD: ${{ secrets.SMS_PASSWORD }}
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/${{ secrets.DB_DATABASE }}
           SPRING_DATASOURCE_USERNAME: ${{ secrets.DB_USER }}
+          SPRING_DATA_REDIS_HOST: localhost
+          SPRING_DATA_REDIS_PORT: 6379
         run: mvn clean verify

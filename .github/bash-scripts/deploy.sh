@@ -4,14 +4,17 @@ set -euo pipefail
 # CONFIGURATION
 APP_NAME="bitelo-api"
 DB_NAME="bitelo-db"
+REDIS_NAME="bitelo-redis"
 NETWORK_NAME="bitelo-network"
 IMAGE="ghcr.io/amir-hshahi/bitelo/bitelo-api:latest"
 POSTGRES_IMAGE="postgres:16-alpine"
+REDIS_IMAGE="redis:latest"
 PORT=8080
 DB_PORT=5432
+REDIS_PORT=6379
 
 # Validate required environment variables
-required_vars=("GHCR_TOKEN" "DB_USER" "DB_PASSWORD" "DB_DATABASE")
+required_vars=("GHCR_TOKEN" "DB_USER" "DB_PASSWORD" "DB_DATABASE" "REDIS_HOST" "REDIS_PASSWORD")
 for var in "${required_vars[@]}"; do
   if [ -z "${!var:-}" ]; then
     echo "ERROR: $var is not set. Exiting."
@@ -59,6 +62,31 @@ else
   fi
 fi
 
+# REDIS SETUP
+# Check if Redis container is running
+if docker ps -q -f name="${REDIS_NAME}" 2>/dev/null | grep -q .; then
+  echo ">>> [$(date)] Redis container is already running"
+else
+  # Check if Redis container exists but is stopped
+  if docker ps -aq -f name="${REDIS_NAME}" 2>/dev/null | grep -q .; then
+    echo ">>> [$(date)] Starting existing Redis container..."
+    docker start "${REDIS_NAME}"
+  else
+    echo ">>> [$(date)] Creating new Redis container..."
+    docker run -d \
+      --name "${REDIS_NAME}" \
+      --network "${NETWORK_NAME}" \
+      -v bitelo-redis-data:/data \
+      -p ${REDIS_PORT}:6379 \
+      --restart unless-stopped \
+      ${REDIS_PASSWORD:+-c requirepass ${REDIS_PASSWORD}} \
+      "${REDIS_IMAGE}"
+
+    echo ">>> [$(date)] Waiting for Redis to be ready..."
+    sleep 5
+  fi
+fi
+
 # APPLICATION DEPLOYMENT
 # Stop running app container (if any)
 if docker ps -q -f name="${APP_NAME}" 2>/dev/null | grep -q .; then
@@ -80,6 +108,8 @@ docker run -d \
   -e SPRING_DATASOURCE_URL="jdbc:postgresql://${DB_NAME}:5432/${DB_DATABASE}" \
   -e SPRING_DATASOURCE_USERNAME="${DB_USER}" \
   -e SPRING_DATASOURCE_PASSWORD="${DB_PASSWORD}" \
+  -e SPRING_DATA_REDIS_HOST="${REDIS_HOST}" \
+  -e SPRING_DATA_REDIS_PASSWORD="${REDIS_PASSWORD}" \
   --restart unless-stopped \
   "${IMAGE}"
 
@@ -87,6 +117,7 @@ echo ">>> [$(date)] Deployment complete!"
 echo ""
 echo ">>> [$(date)] Container status:"
 docker ps -f name="${DB_NAME}"
+docker ps -f name="${REDIS_NAME}"
 docker ps -f name="${APP_NAME}"
 echo ""
 echo ">>> [$(date)] Application should be available at: http://localhost:${PORT}"
