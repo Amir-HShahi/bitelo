@@ -107,7 +107,7 @@ public class GlobalExceptionHandler {
                 traceId);
         response.setFieldErrors(Map.of(ex.getName(), error));
         return response;
-    } 
+    }
 
     /*
      * --------------------------------------------------------------------- *
@@ -154,6 +154,13 @@ public class GlobalExceptionHandler {
     @ResponseBody
     public ErrorResponse handleUserNotFound(UserNotFoundException ex, HttpServletRequest req) {
         return buildErrorResponse(ex, req, HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    @ResponseBody
+    public ErrorResponse handleRateLimit(RateLimitExceededException ex, HttpServletRequest req) {
+        return buildErrorResponse(ex, req, HttpStatus.TOO_MANY_REQUESTS);
     }
 
     /*
