@@ -14,7 +14,7 @@ DB_PORT=5432
 REDIS_PORT=6379
 
 # Validate required environment variables
-required_vars=("GHCR_TOKEN" "DB_USER" "DB_PASSWORD" "DB_DATABASE" "REDIS_HOST" "REDIS_PASSWORD")
+required_vars=("GHCR_TOKEN" "DB_USER" "DB_PASSWORD" "DB_DATABASE" "REDIS_PASSWORD")
 for var in "${required_vars[@]}"; do
   if [ -z "${!var:-}" ]; then
     echo "ERROR: $var is not set. Exiting."
@@ -156,7 +156,7 @@ docker run -d \
   -e SPRING_DATASOURCE_URL="jdbc:postgresql://${DB_NAME}:5432/${DB_DATABASE}" \
   -e SPRING_DATASOURCE_USERNAME="${DB_USER}" \
   -e SPRING_DATASOURCE_PASSWORD="${DB_PASSWORD}" \
-  -e SPRING_DATA_REDIS_HOST="${REDIS_HOST}" \
+  -e SPRING_DATA_REDIS_HOST="${REDIS_NAME}" \
   -e SPRING_DATA_REDIS_PASSWORD="${REDIS_PASSWORD}" \
   --restart unless-stopped \
   "${IMAGE}"
