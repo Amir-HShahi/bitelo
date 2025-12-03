@@ -23,7 +23,7 @@ public class RefreshTokenService {
     private final RefreshTokenRepo refreshTokenRepo;
 
     @Value("${jwt.refresh.expiration.days}")
-    private Long refreshExpiration;
+    private Long refreshExpirationDays;
 
     @Transactional
     public RefreshToken createRefreshToken(User user) {
@@ -31,7 +31,7 @@ public class RefreshTokenService {
         RefreshToken token = new RefreshToken();
         token.setToken(UUID.randomUUID().toString());
         token.setUserId(user.getId());
-        token.setExpiresAt(LocalDateTime.now().plusDays(refreshExpiration));
+        token.setExpiresAt(LocalDateTime.now().plusDays(refreshExpirationDays));
         token.setCreatedAt(LocalDateTime.now());
         token.setRevoked(false);
         return refreshTokenRepo.save(token);

@@ -3,6 +3,7 @@ package dev.burgerman.bitelo.services;
 import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.UUID;
 import java.util.function.Function;
 
 import javax.crypto.SecretKey;
@@ -27,12 +28,12 @@ public class JwtTokenService {
     @Value("${jwt.expiration.ms}")
     private long expirationMs;
 
-    public String generateAccessToken(String completePhoneNumber) {
+    public String generateAccessToken(UUID id) {
         HashMap<String, Object> claims = new HashMap<>();
 
         return Jwts.builder()
                 .claims(claims)
-                .subject(completePhoneNumber)
+                .subject(id.toString())
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + expirationMs))
                 .signWith(key())
@@ -43,13 +44,13 @@ public class JwtTokenService {
         return Keys.hmacShaKeyFor(secret.getBytes());
     }
 
-    public String extractCompletePhoneNumber(String token) {
+    public String extractUUID(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
     public boolean validateToken(String token, UserDetails userDetails) {
-        final String tokenPhone = extractCompletePhoneNumber(token);
-        return tokenPhone.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        final String tokenUUID = extractUUID(token);
+        return tokenUUID.equals(userDetails.getUsername()) && !isTokenExpired(token);
 
     }
 
@@ -77,7 +78,9 @@ public class JwtTokenService {
     }
 
     public long getExpirationDurationInSeconds(String accessToken) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getExpirationDurationInSeconds'");
+        final Date tokenExpiration = extractClaim(accessToken, Claims::getExpiration);
+        long currentTimeMillis = System.currentTimeMillis();
+        long expirationTimeMillis = tokenExpiration.getTime();
+        return ((expirationTimeMillis - currentTimeMillis) / 1000) + 1;
     }
 }

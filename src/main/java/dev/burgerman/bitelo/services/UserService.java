@@ -1,21 +1,27 @@
 package dev.burgerman.bitelo.services;
 
+import java.io.IOException;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.dto.LoginRequest;
-import dev.burgerman.bitelo.model.dto.LogoutUserRequest;
 import dev.burgerman.bitelo.model.dto.RegistrationRequest;
+import dev.burgerman.bitelo.model.dto.UpdateProfileRequest;
+import dev.burgerman.bitelo.model.dto.UpdateProfileResponse;
 import dev.burgerman.bitelo.model.enums.DomainErrorType;
+import dev.burgerman.bitelo.model.exception.BadRequestException;
+import dev.burgerman.bitelo.model.exception.DomainException;
 import dev.burgerman.bitelo.model.exception.InvalidCredentialsException;
 import dev.burgerman.bitelo.model.exception.UnverifiedUserException;
 import dev.burgerman.bitelo.model.exception.UserAlreadyExistsException;
 import dev.burgerman.bitelo.repository.UserRepo;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.java.Log;
 import lombok.extern.slf4j.Slf4j;
 
 @Service
@@ -28,7 +34,9 @@ public class UserService {
     private final UserRepo userRepo;
     private final Google2FAService google2faService;
     private final AccessTokenBlackListService blackListService;
-
+    private final JwtTokenService jwtTokenService;
+    private final RefreshTokenService refreshTokenService;
+    private final CloudinaryService cloudinaryService;
 
     @Transactional
     public User registerUser(RegistrationRequest request) {
@@ -63,9 +71,13 @@ public class UserService {
         return user;
     }
 
-    public void logoutUser(LogoutUserRequest request) {
+    public void logoutUser(User user, String accessToken, String refreshToken) {
         log.info("Logging out user {}", user.getId());
-        // Additional logout logic can be implemented here if needed
+        long expirationSeconds = jwtTokenService.getExpirationDurationInSeconds(accessToken);
+        // refresh token revocation
+        refreshTokenService.revoke(refreshToken);
+        // access token blacklisting
+        blackListService.blacklistToken(accessToken, expirationSeconds);
     }
 
     private void ensureUserNotExists(RegistrationRequest request) {
@@ -84,6 +96,53 @@ public class UserService {
 
     public void updatePhoneNumber(User user, String newPhone) {
         user.setPhoneNumber(newPhone);
+        userRepo.save(user);
+    }
+
+    public void updateUsername(User user, String newUsername) {
+        user.setUsername(newUsername);
+        userRepo.save(user);
+    }
+
+    public UpdateProfileResponse updateProfile(User user, UpdateProfileRequest request) {
+        UpdateProfileResponse response = new UpdateProfileResponse();
+
+        if (request.getFirstName() != null) {
+            user.setFirstName(request.getFirstName());
+            response.setFirstName(user.getFirstName());
+        }
+
+        if (request.getLastName() != null) {
+            user.setLastName(request.getLastName());
+            response.setLastName(user.getLastName());
+        }
+        user = userRepo.save(user);
+        return response;
+    }
+
+    public void changeProfilePicture(User user, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("File is empty", DomainErrorType.FILE_PROCESSING_ERROR);
+        }
+        cloudinaryService.deleteProfileWithThumbnail(user.getProfilePictureUrl(), user.getProfileThumbnailUrl());
+        try {
+            byte[] fileBytes = file.getBytes();
+            String contentType = file.getContentType();
+            Map<String, String> urls = cloudinaryService.uploadProfileWithThumbnail(fileBytes, contentType,
+                    user.getId());
+            user.setProfilePictureUrl(urls.get("profilePictureUrl"));
+            user.setProfileThumbnailUrl(urls.get("thumbnailUrl"));
+            userRepo.save(user);
+        } catch (IOException e) {
+            log.error("Error reading file bytes: {}", e.getMessage());
+            throw new DomainException("Failed to read file bytes", DomainErrorType.FILE_PROCESSING_ERROR);
+        }
+    }
+
+    public void setDefaultProfilePicture(User user) {
+        cloudinaryService.deleteProfileWithThumbnail(user.getProfilePictureUrl(), user.getProfileThumbnailUrl());
+        user.setProfilePictureUrl(null);
+        user.setProfileThumbnailUrl(null);
         userRepo.save(user);
     }
 }

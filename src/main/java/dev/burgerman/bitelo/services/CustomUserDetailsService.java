@@ -1,6 +1,7 @@
 package dev.burgerman.bitelo.services;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -19,13 +20,13 @@ public class CustomUserDetailsService implements UserDetailsService {
     private final UserRepo userRepo;
 
     @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        log.info("Finding a user with username: {}", username);
-        Optional<User> optionalUser = userRepo.findByPhoneNumber(username);
+    public UserDetails loadUserByUsername(String id) throws UsernameNotFoundException {
+        log.info("Finding a user with username: {}", id);
+        Optional<User> optionalUser = userRepo.findById(UUID.fromString(id));
 
         if (optionalUser.isEmpty()) {
-            log.warn("Couldn't find a user with username: {}", username);
-            throw new UsernameNotFoundException(username);
+            log.warn("Couldn't find a user with username: {}", id);
+            throw new UsernameNotFoundException(id);
         }
 
         return optionalUser.get();

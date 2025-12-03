@@ -20,7 +20,7 @@ public class AuthService {
     private final UserRepo userRepo;
 
     public AuthToken generateToken(User user) {
-        String accessToken = jwtTokenService.generateAccessToken(user.getPhoneNumber());
+        String accessToken = jwtTokenService.generateAccessToken(user.getId());
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(user);
         AuthToken authToken = new AuthToken(refreshToken.getToken(), accessToken);
         return authToken;
@@ -36,7 +36,7 @@ public class AuthService {
         User user = userRepo.findById(validatedToken.getUserId())
                 .orElseThrow(() -> new UserNotFoundException("User not found", DomainErrorType.USER_NOT_FOUND));
 
-        String newAccessToken = jwtTokenService.generateAccessToken(user.getPhoneNumber());
+        String newAccessToken = jwtTokenService.generateAccessToken(user.getId());
 
         return new AuthToken(refreshToken, newAccessToken);
     }

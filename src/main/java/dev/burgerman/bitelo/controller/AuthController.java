@@ -3,12 +3,15 @@ package dev.burgerman.bitelo.controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDateTime;
+
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.annotation.swagger.ApiBadRequestResponse;
+import dev.burgerman.bitelo.model.annotation.swagger.ApiBearerAuth;
 import dev.burgerman.bitelo.model.annotation.swagger.ApiConflictResponse;
 import dev.burgerman.bitelo.model.annotation.swagger.ApiInternalServerErrorResponse;
 import dev.burgerman.bitelo.model.annotation.swagger.ApiForbiddenResponse;
@@ -24,14 +27,12 @@ import dev.burgerman.bitelo.model.dto.RegistrationResponse;
 import dev.burgerman.bitelo.model.dto.ValidateTokenRequest;
 import dev.burgerman.bitelo.model.dto.ValidateTokenResponse;
 import dev.burgerman.bitelo.services.AuthService;
-import dev.burgerman.bitelo.services.JwtTokenService;
 import dev.burgerman.bitelo.services.UserService;
 import dev.burgerman.bitelo.services.VerificationService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +52,6 @@ public class AuthController {
     private final UserService userService;
     private final AuthService authService;
     private final VerificationService verificationService;
-    private final JwtTokenService jwtTokenService;
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -76,7 +76,7 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    @PreAuthorize("isAuthenticated()")
+    @ApiBearerAuth
     @Operation(summary = "User logout", description = "Logs out the user (currently a placeholder endpoint).")
     @ApiResponse(responseCode = "200", description = "Logout successful")
     public LogoutUserResponse logoutUser(
@@ -88,10 +88,10 @@ public class AuthController {
         // Remove "Bearer " prefix
         String accessToken = authHeader.substring(7);
 
-        long expirationDate = jwtTokenService.getExpirationDurationInSeconds(accessToken);
-
-
-        return entity;
+        userService.logoutUser(user, accessToken, request.refreshToken());
+        return new LogoutUserResponse(
+                "You have been successfully logged out from this device.",
+                LocalDateTime.now());
     }
 
     @PostMapping("/refresh-token")
