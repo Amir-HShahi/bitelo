@@ -9,9 +9,6 @@ public record LogoutUserResponse(
         @Schema(description = "Message indicating the logout status", example = "Logout successful")
         String message,
 
-        @Schema(description = "Indicates whether the logout was successful", example = "true")
-        boolean success,
-
         @Schema(description = "Timestamp when the user logged out", example = "2024-04-27T14:30:00")
         LocalDateTime loggedOutAt
 ) {

@@ -1,6 +1,11 @@
 spring:
   application:
     name: Bitelo
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+      enabled: true  
 
   # Each entity camelCase attribute names will become snake_case in DB columns
   jpa:
@@ -76,3 +81,9 @@ springdoc:
     path: /api-docs
   default-consumes-media-type: application/json
   default-produces-media-type: application/json
+
+# Cloudinary configuration
+cloudinary:
+  cloud-name: drbm5mfsc
+  api-key: 693357988799946
+  api-secret: BnU2kEEq8OmW6_YTLTs8C6vWiPo
