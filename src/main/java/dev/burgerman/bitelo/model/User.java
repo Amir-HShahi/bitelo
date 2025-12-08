@@ -17,6 +17,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -70,6 +71,12 @@ public class User implements UserDetails {
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
     private List<Otp> userOtps;
+
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    private DepositWallet depositWallet;
+
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    private AccountBalance balance;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
