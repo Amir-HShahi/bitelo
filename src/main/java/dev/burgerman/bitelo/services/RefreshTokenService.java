@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import dev.burgerman.bitelo.model.RefreshToken;
 import dev.burgerman.bitelo.model.User;
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.exception.InvalidTokenException;
 import dev.burgerman.bitelo.repository.RefreshTokenRepo;
 import jakarta.transaction.Transactional;
@@ -21,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 public class RefreshTokenService {
     private final RefreshTokenRepo refreshTokenRepo;
 
-    @Value("${jwt.refresh.expiration}")
+    @Value("${jwt.refresh.expiration.days}")
     private Long refreshExpiration;
 
     @Transactional
@@ -30,7 +31,7 @@ public class RefreshTokenService {
         RefreshToken token = new RefreshToken();
         token.setToken(UUID.randomUUID().toString());
         token.setUserId(user.getId());
-        token.setExpiresAt(LocalDateTime.now().plusDays(30));
+        token.setExpiresAt(LocalDateTime.now().plusDays(refreshExpiration));
         token.setCreatedAt(LocalDateTime.now());
         token.setRevoked(false);
         return refreshTokenRepo.save(token);
@@ -39,14 +40,14 @@ public class RefreshTokenService {
     @Transactional()
     public RefreshToken validateAndGet(String token) {
         RefreshToken refreshToken = refreshTokenRepo.findByToken(token)
-                .orElseThrow(() -> new InvalidTokenException("Refresh token not found"));
+                .orElseThrow(() -> new InvalidTokenException("Refresh token not found", DomainErrorType.INVALID_TOKEN));
 
         if (refreshToken.isRevoked()) {
-            throw new InvalidTokenException("Refresh token has been revoked");
+            throw new InvalidTokenException("Refresh token has been revoked", DomainErrorType.REVOKED_TOKEN);
         }
 
         if (refreshToken.isExpired()) {
-            throw new InvalidTokenException("Refresh token has expired");
+            throw new InvalidTokenException("Refresh token has expired", DomainErrorType.EXPIRED_TOKEN);
         }
 
         return refreshToken;
@@ -55,7 +56,7 @@ public class RefreshTokenService {
     @Transactional
     public void revoke(String token) {
         RefreshToken refreshToken = refreshTokenRepo.findByToken(token)
-                .orElseThrow(() -> new InvalidTokenException("Refresh token not found"));
+                .orElseThrow(() -> new InvalidTokenException("Refresh token not found", DomainErrorType.INVALID_TOKEN));
 
         refreshToken.setRevoked(true);
         refreshTokenRepo.save(refreshToken);

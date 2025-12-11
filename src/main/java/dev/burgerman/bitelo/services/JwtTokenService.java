@@ -11,11 +11,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
+import dev.burgerman.bitelo.model.exception.BadRequestException;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
+@Slf4j
 public class JwtTokenService {
     @Value("${jwt.secret}")
     private String secret;
@@ -49,7 +53,7 @@ public class JwtTokenService {
 
     }
 
-    private boolean isTokenExpired(String token) {
+    public boolean isTokenExpired(String token) {
         final Date tokenExpiration = extractClaim(token, Claims::getExpiration);
         return tokenExpiration.before(new Date());
     }
@@ -60,10 +64,20 @@ public class JwtTokenService {
     }
 
     private Claims extractAllClaims(String token) {
-        return Jwts.parser()
-                .verifyWith((SecretKey) key())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        try {
+            return Jwts.parser()
+                    .verifyWith((SecretKey) key())
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+        } catch (Exception e) {
+            log.error("Failed to extract claims from token: {}", e.getMessage());
+            throw new BadRequestException("Invalid JWT token", DomainErrorType.INVALID_JWT_TOKEN_FORMAT);
+        }
+    }
+
+    public long getExpirationDurationInSeconds(String accessToken) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'getExpirationDurationInSeconds'");
     }
 }

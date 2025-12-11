@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: Bitelo
+
+  # Each entity camelCase attribute names will become snake_case in DB columns
+  jpa:
+    hibernate:
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
+        implicit-strategy: org.springframework.boot.orm.jpa.hibernate.SpringImplicitNamingStrategy
+      ddl-auto: update
+    show-sql: true
+
+  # Database Configuration
+  datasource:
+    url: jdbc:postgresql://localhost:5432/bitelo
+    username: postgres
+    password: ${DB_PASSWORD:0000}
+
+  # Redis Config
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:bitelo-redis}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD:}
+      timeout: 2000ms
+      jedis:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+
+# SMS configuration
+notification:
+  api:
+    url: https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber
+    timeout: 10
+    templateId: 381908
+    username: 39170627814
+    password: ${SMS_PASSWORD:9e1e83b1-be7f-43bb-aa0a-eeadd16a12b9}
+
+# JWT configuration
+jwt:
+  expiration:
+    ms: 900000
+  secret: ${JWT_SECRET:9c98f666bd0e4e2990a0943cd43cec317e1eff801e203706943efbe0a5972b3808d4b5e11669266867bf1f816ca025556c09399cf17afa52a899d854c2475dfb}
+  # Refresh token
+  refresh:
+    expiration:
+      days: 30
+
+# BCrypt password strength
+app:
+  security:
+    bcrypt:
+      strength: 12
+
+# Reset token
+password-reset:
+  token-expiry-hours: 1
+
+# Swagger UI
+springdoc:
+  swagger-ui:
+    path: /documentation
+    persistAuthorization: true
+    oauth2RedirectUrl: /documentation/oauth2-redirect.html
+    tryItOutEnabled: true
+    operationsSorter: method
+    tagsSorter: alpha
+    url: /api-docs
+    disable-swagger-default-url: true
+    enabled: true
+  api-docs:
+    enabled: true
+    path: /api-docs
+  default-consumes-media-type: application/json
+  default-produces-media-type: application/json

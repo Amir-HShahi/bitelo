@@ -34,14 +34,17 @@ public class User implements UserDetails {
     @Column(columnDefinition = "uuid")
     private UUID id;
 
-    @Column(length = 3, nullable = false)
-    private String phoneCountryCode;
+    @Column(length = 30, nullable = false, unique = true)
+    private String username;
 
-    @Column(length = 16, nullable = false)
+    @Column(length = 20, nullable = false, unique = true)
     private String phoneNumber;
 
     @Column(nullable = false)
     private boolean verified = false;
+
+    @Column(nullable = false)
+    private boolean twoFAVerified = false;
 
     @Column(nullable = false)
     private String passwordHash;
@@ -64,6 +67,6 @@ public class User implements UserDetails {
 
     @Override
     public String getUsername() {
-        return phoneNumber;
+        return username;
     }
 }

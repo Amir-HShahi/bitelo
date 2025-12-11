@@ -11,6 +11,7 @@ import dev.burgerman.bitelo.model.PasswordResetToken;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.dto.ForgetPasswordRequest;
 import dev.burgerman.bitelo.model.dto.ResetPasswordRequest;
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.exception.UserNotFoundException;
 import dev.burgerman.bitelo.repository.UserRepo;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ public class PasswordService {
         Optional<User> optionalUser = userRepo.findByPhoneNumber(request.phoneNumber());
 
         if (optionalUser.isEmpty())
-            throw new UserNotFoundException("User does not exist");
+            throw new UserNotFoundException("User does not exist", DomainErrorType.USER_NOT_FOUND);
 
         return optionalUser.get();
     }

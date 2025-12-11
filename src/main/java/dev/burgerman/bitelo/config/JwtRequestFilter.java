@@ -15,6 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import dev.burgerman.bitelo.model.dto.ErrorResponse;
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.services.CustomUserDetailsService;
 import dev.burgerman.bitelo.services.JwtTokenService;
 import io.jsonwebtoken.ExpiredJwtException;
@@ -57,12 +58,12 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                 return;
             } catch (IllegalArgumentException e) {
                 log.error("Invalid JWT: {}", e.getMessage());
-                writeErrorResponse(response, HttpServletResponse.SC_BAD_REQUEST, "Invalid token", request);
+                writeErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED, "Invalid token", request);
                 return;
             } catch (Exception e) {
                 log.error("JWT parsing error", e);
-                writeErrorResponse(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-                        "Error while processing JWT token", request);
+                writeErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED,
+                        "Invalid token", request);
                 return;
             }
         }
@@ -92,6 +93,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         response.setContentType("application/json");
 
         ErrorResponse errorResponse = new ErrorResponse(
+                DomainErrorType.INVALID_TOKEN,
                 message,
                 request.getRequestURI(),
                 getOrGenerateTraceId(request));
