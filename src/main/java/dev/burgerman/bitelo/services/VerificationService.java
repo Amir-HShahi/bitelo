@@ -9,6 +9,7 @@ import dev.burgerman.bitelo.model.Otp;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.dto.SendCodeRequest;
 import dev.burgerman.bitelo.model.dto.VerifyCodeRequest;
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.exception.UserNotFoundException;
 import dev.burgerman.bitelo.repository.UserRepo;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +25,9 @@ public class VerificationService {
 
     public void initiatePhoneVerification(SendCodeRequest request) {
         User user = userRepo.findById(UUID.fromString(request.userId()))
-                .orElseThrow(() -> new UserNotFoundException("Could not find a user with phone number"));
+                .orElseThrow(() -> new UserNotFoundException(
+                        "Could not find a user with phone number",
+                        DomainErrorType.USER_NOT_FOUND));
 
         Otp otp = otpService.createOtp(user);
         smsService.sendOtpCode(user, otp);
@@ -38,7 +41,9 @@ public class VerificationService {
     @Transactional
     public User verifyCode(VerifyCodeRequest request) {
         User user = userRepo.findById(UUID.fromString(request.userId()))
-                .orElseThrow(() -> new UserNotFoundException("Could not find a user with phone number"));
+                .orElseThrow(() -> new UserNotFoundException(
+                        "Could not find a user with phone number",
+                        DomainErrorType.USER_NOT_FOUND));
 
         otpService.validateUserOtp(user, request.code());
 

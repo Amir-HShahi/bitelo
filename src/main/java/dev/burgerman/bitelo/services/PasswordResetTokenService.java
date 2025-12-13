@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.burgerman.bitelo.model.PasswordResetToken;
 import dev.burgerman.bitelo.model.User;
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.exception.BadRequestException;
 import dev.burgerman.bitelo.repository.PasswordResetTokenRepo;
 import lombok.RequiredArgsConstructor;
@@ -47,12 +48,12 @@ public class PasswordResetTokenService {
         Optional<PasswordResetToken> optionalResetToken = tokensRepo.findByTokenAndUsedFalse(token);
 
         if (optionalResetToken.isEmpty())
-            throw new BadRequestException("Invalid token");
+            throw new BadRequestException("Invalid token", DomainErrorType.INVALID_RESET_TOKEN);
 
         PasswordResetToken resetToken = optionalResetToken.get();
 
         if (resetToken.getExpiresAt().isBefore(LocalDateTime.now()))
-            throw new BadRequestException("Token is expired");
+            throw new BadRequestException("Token is expired", DomainErrorType.EXPIRED_RESET_TOKEN);
 
         return optionalResetToken.get();
     }

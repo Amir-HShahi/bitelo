@@ -1,5 +1,6 @@
 package dev.burgerman.bitelo.model;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -34,14 +35,32 @@ public class User implements UserDetails {
     @Column(columnDefinition = "uuid")
     private UUID id;
 
-    @Column(length = 3, nullable = false)
-    private String phoneCountryCode;
+    @Column(length = 30, nullable = false, unique = true)
+    private String username;
 
-    @Column(length = 16, nullable = false)
+    @Column(length = 20, nullable = false, unique = true)
     private String phoneNumber;
+
+    @Column(length = 50)
+    private String firstName = "John";
+
+    @Column(length = 50)
+    private String lastName = "Doe";
+
+    @Column(name = "profile_picture_url", length = 500)
+    private String profilePictureUrl;
+
+    @Column(name = "profile_thumbnail_url", length = 500)
+    private String profileThumbnailUrl;
+
+    @Column(name = "profile_picture_uploaded_at")
+    private LocalDateTime profilePictureUploadedAt;
 
     @Column(nullable = false)
     private boolean verified = false;
+
+    @Column(nullable = false)
+    private boolean twoFAVerified = false;
 
     @Column(nullable = false)
     private String passwordHash;
@@ -64,6 +83,6 @@ public class User implements UserDetails {
 
     @Override
     public String getUsername() {
-        return phoneNumber;
+        return this.id.toString();
     }
 }

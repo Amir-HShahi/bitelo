@@ -2,6 +2,8 @@ package dev.burgerman.bitelo.model.dto;
 
 import java.time.LocalDateTime;
 import java.util.Map;
+
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +14,8 @@ import lombok.Setter;
 @Setter
 @RequiredArgsConstructor
 public class ErrorResponse {
+    @Schema(description = "Type of error that occurred.", example = "USER_ALREADY_EXISTS")
+    private final DomainErrorType errorCode;
 
     @Schema(description = "Timestamp when the error occurred.", example = "2025-11-13T18:42:31.123")
     private final LocalDateTime timeStamp = LocalDateTime.now();

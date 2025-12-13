@@ -5,6 +5,7 @@ import org.aspectj.lang.annotation.Before;
 import org.springframework.stereotype.Component;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.annotation.RateLimit;
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.exception.RateLimitExceededException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,16 +28,19 @@ public class RateLimitAspect {
         String key = "ratelimit:" + user.getId() + ":" + endpoint;
 
         Long attempts = redisTemplate.opsForValue().increment(key);
+        long attemptsValue = attempts != null ? attempts : 0L;
 
-        if (attempts == 1) {
+        if (attemptsValue == 1) {
             redisTemplate.expire(key, rateLimit.windowMinutes(), TimeUnit.MINUTES);
         }
 
-        if (attempts > rateLimit.maxAttempts()) {
+        if (attemptsValue > rateLimit.maxAttempts()) {
             Long ttl = redisTemplate.getExpire(key, TimeUnit.SECONDS);
             log.warn("Rate limit exceeded for user: {} on endpoint: {} (TTL: {}s)",
                     user.getId(), endpoint, ttl);
-            throw new RateLimitExceededException("Too many attempts. Try again in " + ttl + " seconds.");
+            throw new RateLimitExceededException(
+                    "Too many attempts. Try again in " + ttl + " seconds.",
+                    DomainErrorType.RATE_LIMIT_EXCEEDED);
         }
     }
 

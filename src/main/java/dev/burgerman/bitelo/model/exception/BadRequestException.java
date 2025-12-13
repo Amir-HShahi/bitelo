@@ -1,7 +1,9 @@
 package dev.burgerman.bitelo.model.exception;
 
-public class BadRequestException extends RuntimeException {
-    public BadRequestException(String message) {
-        super(message);
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
+
+public class BadRequestException extends DomainException {
+    public BadRequestException(String message, DomainErrorType errorType) {
+        super(message, errorType);
     }
 }

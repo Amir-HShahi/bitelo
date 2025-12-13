@@ -1,7 +1,9 @@
 package dev.burgerman.bitelo.model.exception;
 
-public class UserAlreadyExistsException extends RuntimeException {
-    public UserAlreadyExistsException(String message) {
-        super(message);
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
+
+public class UserAlreadyExistsException extends DomainException {
+    public UserAlreadyExistsException(String message, DomainErrorType errorType) {
+        super(message, errorType);
     }
 }

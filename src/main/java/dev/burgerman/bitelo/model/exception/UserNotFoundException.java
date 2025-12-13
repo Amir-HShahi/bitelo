@@ -1,7 +1,9 @@
 package dev.burgerman.bitelo.model.exception;
 
-public class UserNotFoundException extends RuntimeException {
-    public UserNotFoundException(String message) {
-        super(message);
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
+
+public class UserNotFoundException extends DomainException {
+    public UserNotFoundException(String message, DomainErrorType errorType) {
+        super(message, errorType);
     }
 }

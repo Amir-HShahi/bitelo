@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import dev.burgerman.bitelo.model.dto.ErrorResponse;
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.exception.*;
 
 import java.util.HashMap;
@@ -49,6 +50,7 @@ public class GlobalExceptionHandler {
                 traceId, errors.size(), req.getRequestURI());
 
         ErrorResponse response = new ErrorResponse(
+                DomainErrorType.VALIDATION_ERROR,
                 "Validation failed",
                 req.getRequestURI(),
                 traceId);
@@ -79,6 +81,7 @@ public class GlobalExceptionHandler {
                 traceId, ex.getMessage(), req.getRequestURI());
 
         ErrorResponse response = new ErrorResponse(
+                DomainErrorType.VALIDATION_ERROR,
                 "Invalid parameter",
                 req.getRequestURI(),
                 traceId);
@@ -93,15 +96,18 @@ public class GlobalExceptionHandler {
             MethodArgumentTypeMismatchException ex,
             HttpServletRequest req) {
 
+        Class<?> requiredType = ex.getRequiredType();
+        String typeName = requiredType != null ? requiredType.getSimpleName() : "unknown";
         String error = String.format("Parameter '%s' should be of type %s",
                 ex.getName(),
-                ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "unknown");
+                typeName);
 
         String traceId = getTraceId(req);
         log.warn("Type mismatch (traceId={}): {} on {}",
                 traceId, error, req.getRequestURI());
 
         ErrorResponse response = new ErrorResponse(
+                DomainErrorType.VALIDATION_ERROR,
                 "Type mismatch",
                 req.getRequestURI(),
                 traceId);
@@ -145,7 +151,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidTokenException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ResponseBody
-    public ErrorResponse handleInvalidToken(UnverifiedUserException ex, HttpServletRequest req) {
+    public ErrorResponse handleInvalidToken(InvalidTokenException ex, HttpServletRequest req) {
         return buildErrorResponse(ex, req, HttpStatus.UNAUTHORIZED);
     }
 
@@ -173,29 +179,30 @@ public class GlobalExceptionHandler {
     @ResponseBody
     public ErrorResponse handleGenericException(Exception ex, HttpServletRequest req) {
         log.error("Unexpected exception (traceId={})", getTraceId(req), ex);
-        return buildErrorResponse(
-                ex,
-                req,
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "An internal error occurred. Please try again later.");
+        DomainException domainException = new DomainException(
+                "An internal error occurred. Please try again later.",
+                DomainErrorType.INTERNAL_SERVER_ERROR);
+
+        return buildErrorResponse(domainException, req, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     private ErrorResponse buildErrorResponse(
-            Throwable ex,
+            DomainException ex,
             HttpServletRequest req,
             HttpStatus status) {
-        return buildErrorResponse(ex, req, status, ex.getMessage());
+        return buildErrorResponse(ex, req, status, ex.getMessage(), ex.getErrorType());
     }
 
     private ErrorResponse buildErrorResponse(
-            Throwable ex,
+            DomainException ex,
             HttpServletRequest req,
             HttpStatus status,
-            String message) {
-
+            String message,
+            DomainErrorType errorType) {
         String traceId = getTraceId(req);
         logClientError(status, ex, traceId);
         return new ErrorResponse(
+                errorType,
                 message,
                 req.getRequestURI(),
                 traceId);
@@ -209,7 +216,7 @@ public class GlobalExceptionHandler {
         return UUID.randomUUID().toString();
     }
 
-    private void logClientError(HttpStatus status, Throwable ex, String traceId) {
+    private void logClientError(HttpStatus status, DomainException ex, String traceId) {
         if (status.is5xxServerError()) {
             log.error("Server error (traceId={}): {}", traceId, ex.toString(), ex);
         } else {

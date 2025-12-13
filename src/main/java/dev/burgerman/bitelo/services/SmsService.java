@@ -9,6 +9,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 
 import dev.burgerman.bitelo.model.Otp;
 import dev.burgerman.bitelo.model.User;
+import dev.burgerman.bitelo.util.PhoneNumberFormatUtil;
 import lombok.extern.slf4j.Slf4j;
 
 @Service
@@ -38,7 +39,8 @@ public class SmsService {
     }
 
     public void sendOtpCode(User user, Otp otp) {
-        if (user.getPhoneCountryCode().equals("98")) {
+        String countryCode = PhoneNumberFormatUtil.extractCountryCode(user.getPhoneNumber());
+        if (countryCode.equals("98")) {
             iranSendCode(otp);
         } else {
             globalSendCode(otp);
@@ -69,6 +71,7 @@ public class SmsService {
 
         } catch (Exception e) {
             log.error("Error while sending Iran SMS", e);
+            throw new RuntimeException("Failed to send sms");
         }
     }
 

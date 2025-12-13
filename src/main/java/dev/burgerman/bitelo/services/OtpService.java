@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.burgerman.bitelo.model.Otp;
 import dev.burgerman.bitelo.model.User;
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.exception.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -65,12 +66,12 @@ public class OtpService {
 
         if (storedCode == null) {
             log.warn("Provided code of user: {} is invalid or expired", userId);
-            throw new BadRequestException("Invalid or expired code");
+            throw new BadRequestException("Invalid or expired code", DomainErrorType.INVALID_OTP);
         }
 
         if (!storedCode.equals(code)) {
             log.warn("Provided code of user: {} is invalid", userId);
-            throw new BadRequestException("Invalid code");
+            throw new BadRequestException("Invalid code", DomainErrorType.INVALID_OTP);
         }
 
         log.info("Provided code of user: {} is valid", userId);
