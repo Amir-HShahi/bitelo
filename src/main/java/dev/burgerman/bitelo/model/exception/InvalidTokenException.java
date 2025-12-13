@@ -1,7 +1,9 @@
 package dev.burgerman.bitelo.model.exception;
 
-public class InvalidTokenException extends RuntimeException {
-    public InvalidTokenException(String message) {
-        super(message);
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
+
+public class InvalidTokenException extends DomainException {
+    public InvalidTokenException(String message, DomainErrorType errorType) {
+        super(message, errorType);
     }
 }

@@ -1,7 +1,9 @@
 package dev.burgerman.bitelo.model.exception;
 
-public class UnverifiedUserException extends RuntimeException {
-    public UnverifiedUserException(String message) {
-        super(message);
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
+
+public class UnverifiedUserException extends DomainException {
+    public UnverifiedUserException(String message, DomainErrorType errorType) {
+        super(message, errorType);
     }
 }

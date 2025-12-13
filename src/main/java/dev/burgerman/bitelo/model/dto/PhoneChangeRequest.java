@@ -10,6 +10,6 @@ import lombok.RequiredArgsConstructor;
 @Schema(description = "Request DTO for changing password")
 public class PhoneChangeRequest {
     @PhoneNumber
-    @Schema(description = "New phone number to be set for current authenticated user")
+    @Schema(description = "New phone number to be set for current authenticated user", example = "+989123456789")
     private final String newPhoneNumber;
 }

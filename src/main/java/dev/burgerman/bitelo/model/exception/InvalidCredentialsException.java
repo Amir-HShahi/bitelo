@@ -1,7 +1,9 @@
 package dev.burgerman.bitelo.model.exception;
 
-public class InvalidCredentialsException extends RuntimeException {
-    public InvalidCredentialsException(String message) {
-        super(message);
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
+
+public class InvalidCredentialsException extends DomainException {
+    public InvalidCredentialsException(String message, DomainErrorType errorType) {
+        super(message, errorType);
     }
 }

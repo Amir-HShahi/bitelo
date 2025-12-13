@@ -3,6 +3,8 @@ package dev.burgerman.bitelo.model.annotation;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 import java.lang.annotation.*;
+
+import dev.burgerman.bitelo.util.PhoneNumberFormatUtil;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
@@ -11,7 +13,7 @@ import jakarta.validation.ConstraintValidatorContext;
 @Target({ ElementType.FIELD, ElementType.PARAMETER })
 @Retention(RetentionPolicy.RUNTIME)
 public @interface PhoneNumber {
-    String message() default "Invalid Iranian phone number. Must be in format 989XXXXXXXXX (12 digits starting with 98)";
+    String message() default "Invalid phone number.";
 
     Class<?>[] groups() default {};
 
@@ -21,8 +23,6 @@ public @interface PhoneNumber {
 }
 
 class PhoneNumberValidator implements ConstraintValidator<PhoneNumber, String> {
-
-    private static final String IRAN_PHONE_PATTERN = "^98\\d{10}$";
     private boolean allowNull;
 
     @Override
@@ -32,22 +32,17 @@ class PhoneNumberValidator implements ConstraintValidator<PhoneNumber, String> {
 
     @Override
     public boolean isValid(String phoneNumber, ConstraintValidatorContext context) {
-        if (phoneNumber == null) {
-            return allowNull;
+        if (phoneNumber == null && !allowNull) {
+            return false;
         }
 
-        if (phoneNumber.isEmpty()) {
+        if (phoneNumber != null && phoneNumber.isEmpty()) {
             addCustomMessage(context, "Phone number cannot be empty");
             return false;
         }
 
-        if (!phoneNumber.matches("^\\d+$")) {
-            addCustomMessage(context, "Phone number must contain only digits");
-            return false;
-        }
-
-        if (!phoneNumber.matches(IRAN_PHONE_PATTERN)) {
-            addCustomMessage(context, "Phone number must be 12 digits starting with 98 (e.g., 989170627814)");
+        if (phoneNumber != null && !PhoneNumberFormatUtil.isValidE164Number(phoneNumber)) {
+            addCustomMessage(context, "Invalid phone number.");
             return false;
         }
 
