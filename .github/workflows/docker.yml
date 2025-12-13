@@ -2,7 +2,7 @@ name: Dockerize - Build Test and Push
 
 on:
   pull_request:
-    branches: [master]
+    branches: [develop]
 
 jobs:
   build:
@@ -29,6 +29,16 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+      redis:
+        image: redis:latest
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
     steps:
       - uses: actions/checkout@v4
 
@@ -38,10 +48,22 @@ jobs:
           java-version: "21"
           distribution: "temurin"
 
+      - name: Install Redis CLI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y redis-tools
+
       - name: Wait for PostgreSQL to be ready
         run: |
           until pg_isready -h localhost -p 5432 -U ${{ secrets.DB_USER }}; do
             echo "Waiting for postgres..."
+            sleep 3
+          done
+
+      - name: Wait for Redis to be ready
+        run: |
+          until redis-cli -h localhost -p 6379 ping; do
+            echo "Waiting for redis..."
             sleep 3
           done
 
@@ -53,6 +75,8 @@ jobs:
           SMS_PASSWORD: ${{ secrets.SMS_PASSWORD }}
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/${{ secrets.DB_DATABASE }}
           SPRING_DATASOURCE_USERNAME: ${{ secrets.DB_USER }}
+          SPRING_DATA_REDIS_HOST: localhost
+          SPRING_DATA_REDIS_PORT: 6379
         run: mvn clean verify --file pom.xml
 
       # get TOKEN from secrets and login to ghcr

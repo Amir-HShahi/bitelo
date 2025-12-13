@@ -56,10 +56,6 @@ public class UserService {
         return user;
     }
 
-    public void logoutUser() {
-        // TODO
-    }
-
     private void ensureUserNotExists(RegistrationRequest request) {
         log.info("Checking if user with phone exists");
         if (userRepo.existsByPhoneNumber(request.phoneNumber())) {
@@ -71,5 +67,10 @@ public class UserService {
 
     private BCryptPasswordEncoder getEncoder() {
         return new BCryptPasswordEncoder(bcryptStrength);
+    }
+
+    public void updatePhoneNumber(User user, String newPhone) {
+        user.setPhoneNumber(newPhone);
+        userRepo.save(user);
     }
 }
