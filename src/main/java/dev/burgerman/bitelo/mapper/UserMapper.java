@@ -11,7 +11,6 @@ public class UserMapper {
                 user.getPhoneNumber(),
                 user.getFirstName(),
                 user.getLastName(),
-                "Profile fetched successfully",
                 user.getProfilePictureUrl(),
                 user.getProfileThumbnailUrl());
     }
