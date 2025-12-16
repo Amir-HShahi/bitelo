@@ -20,6 +20,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -37,6 +38,7 @@ import lombok.ToString;
 @AllArgsConstructor
 @EqualsAndHashCode
 @ToString
+@Builder
 public class DepositTransaction {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -62,9 +64,6 @@ public class DepositTransaction {
     @Column(precision = 30, scale = 18)
     private BigDecimal fee;
 
-    @Column(length = 16, nullable = false)
-    private String currency;
-
     @Column
     private Long blockNumber;
 
@@ -88,6 +87,7 @@ public class DepositTransaction {
     private String rawPayload;
 
     @Column(nullable = false)
+    @Builder.Default
     private int retryCount = 0;
 
     @Column(length = 1024)
