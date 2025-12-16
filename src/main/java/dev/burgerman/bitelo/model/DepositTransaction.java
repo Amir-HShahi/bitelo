@@ -72,6 +72,7 @@ public class DepositTransaction {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
+    @Builder.Default
     private DepositTxStatus status = DepositTxStatus.DETECTED;
 
     @Column(nullable = false)

@@ -19,11 +19,15 @@ public interface DepositTransactionRepo extends JpaRepository<DepositTransaction
 
     Optional<DepositTransaction> findByTxId(String txId);
 
+    boolean existsByTxId(String txId);
+
     Page<DepositTransaction> findByDepositWallet_User_IdOrderByDetectedAtDesc(UUID userId, Pageable page);
 
     List<DepositTransaction> findByStatus(DepositTxStatus status);
 
     List<DepositTransaction> findByStatusAndConfirmationsLessThan(DepositTxStatus status, int confThreshold);
+
+    List<DepositTransaction> findByStatusIn(List<DepositTxStatus> statuses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from DepositTransaction d where d.id = :id")
