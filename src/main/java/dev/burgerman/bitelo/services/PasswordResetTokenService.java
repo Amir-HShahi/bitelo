@@ -84,7 +84,7 @@ public class PasswordResetTokenService {
     }
 
     @Scheduled(fixedRate = 3600000)
-    private void cleanUpExpiredTokens() {
+    public void cleanUpExpiredTokens() {
         tokensRepo.deleteByExpiresAtBefore(LocalDateTime.now());
     }
 

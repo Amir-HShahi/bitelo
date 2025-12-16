@@ -5,16 +5,16 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
-      enabled: true  
+      enabled: true
 
   # Each entity camelCase attribute names will become snake_case in DB columns
   jpa:
+    show-sql: false
     hibernate:
       naming:
         physical-strategy: org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
         implicit-strategy: org.springframework.boot.orm.jpa.hibernate.SpringImplicitNamingStrategy
       ddl-auto: update
-    show-sql: true
 
   # Database Configuration
   datasource:
@@ -25,7 +25,7 @@ spring:
   # Redis Config
   data:
     redis:
-      host: ${SPRING_DATA_REDIS_HOST:bitelo-redis}
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
       password: ${SPRING_DATA_REDIS_PASSWORD:}
       timeout: 2000ms
@@ -87,3 +87,11 @@ cloudinary:
   cloud-name: drbm5mfsc
   api-key: 693357988799946
   api-secret: BnU2kEEq8OmW6_YTLTs8C6vWiPo
+
+# Key encryption password
+KEY_ENCRYPTION_PASSWORD: hOVpnuWcIdxJAH61jrnvWNelhGi732KM91Da9k/ciN4=
+
+# TRON Node configuration
+TRON_GRID_API_BASE_URL: https://api.shasta.trongrid.io
+
+TRON_GRID_API_KEY: eb96fc02-8f3a-4718-a452-29c0be531a58
