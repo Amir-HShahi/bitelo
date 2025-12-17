@@ -3,7 +3,7 @@ package dev.burgerman.bitelo.mapper;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.dto.GetProfileResponse;
 
-public class UserMapper {
+public abstract class UserMapper {
     public static GetProfileResponse toGetProfileResponse(User user) {
         return new GetProfileResponse(
                 user.getId().toString(),

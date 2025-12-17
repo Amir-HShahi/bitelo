@@ -8,14 +8,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.burgerman.bitelo.model.AccountBalance;
 import dev.burgerman.bitelo.model.DepositTransaction;
-import dev.burgerman.bitelo.model.LedgerEntry;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.enums.DepositTxStatus;
 import dev.burgerman.bitelo.model.enums.DomainErrorType;
-import dev.burgerman.bitelo.model.enums.LedgerType;
 import dev.burgerman.bitelo.model.exception.DomainException;
 import dev.burgerman.bitelo.repository.AccountBalanceRepo;
-import dev.burgerman.bitelo.repository.LedgerEntryRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -24,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class AccountBalanceService {
     private final AccountBalanceRepo accountBalanceRepo;
-    private final LedgerEntryRepo ledgerRepo;
+    private final LedgerEntryService ledgerEntryService;
     private final DepositTransactionService depositTransactionService;
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
@@ -41,22 +38,10 @@ public class AccountBalanceService {
 
         BigDecimal balanceBefore = accountBalance.getBalance();
         BigDecimal balanceAfter = balanceBefore.add(depositTransaction.getAmount());
+        ledgerEntryService.recordDepositTransaction(depositTransaction, user, balanceBefore, balanceAfter);
 
         accountBalance.setBalance(balanceAfter);
         accountBalanceRepo.save(accountBalance);
-
-        LedgerEntry ledger = LedgerEntry.builder()
-                .amount(depositTransaction.getAmount())
-                .balanceBefore(balanceBefore)
-                .balanceAfter(balanceAfter)
-                .user(user)
-                .type(LedgerType.DEPOSIT)
-                .reference("DepositTransaction")
-                .sourceEntityId(depositTransaction.getId())
-                .metadata("Deposit from " + depositTransaction.getFromAddress())
-                .build();
-
-        ledgerRepo.save(ledger);
 
         depositTransactionService.markAsCredited(depositTransaction);
 
