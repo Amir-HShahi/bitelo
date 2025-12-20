@@ -1,5 +1,6 @@
 package dev.burgerman.bitelo.controller;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -63,32 +64,32 @@ public class WalletController {
 	// @PostMapping("/withdraw")
 	// @ResponseStatus(HttpStatus.ACCEPTED)
 	// @ApiUnauthorizedResponse
-	// @ApiResponse(responseCode = "202", description = "Withdraw request accepted
-	// for processing")
-	// @Operation(summary = "Withdraw funds", description = "Creates a withdrawal
-	// transaction for the authenticated user")
+	// @ApiResponse(responseCode = "202", description = "Withdraw request accepted for processing")
+	// @Operation(summary = "Withdraw funds", description = "Creates a withdrawal transaction for the authenticated user")
 	// public WithdrawResponse withdraw(
-	// @AuthenticationPrincipal User user,
-	// @Valid @RequestBody WithdrawRequest request) {
-	// log.info("Received withdraw request from user: {}", user.getId());
-	// // TODO: delegate to withdrawService to create and process a withdrawal
-	// // transaction
-	// // withdrawService.createWithdrawal(request);
-	// return;
-	// }
-
-	// @PostMapping("/estimate-fee")
-	// @ResponseStatus(HttpStatus.OK)
-	// @ApiUnauthorizedResponse
-	// @ApiResponse(responseCode = "200", description = "Network fee calculated successfully")
-	// @Operation(summary = "Calculate Network Fee", description = "Calculates the network fee for")
-	// public NetworkFeeResponse getNetworkFee(
 	// 		@AuthenticationPrincipal User user,
-	// 		@Valid @RequestBody NetworkFeeRequest request) {
-	// 	log.info("Received network fee request");
-
+	// 		@Valid @RequestBody WithdrawRequest request) {
+	// 	log.info("Received withdraw request from user: {}", user.getId());
 	// 	return;
 	// }
+
+	@PostMapping("/estimate-fee")
+	@ResponseStatus(HttpStatus.OK)
+	@ApiUnauthorizedResponse
+	@ApiResponse(responseCode = "200", description = "Network fee calculated successfully")
+	@Operation(summary = "Calculate Network Fee", description = "Calculates the network fee for a withdrawal transaction")
+	public NetworkFeeResponse getNetworkFee(
+			@AuthenticationPrincipal User user,
+			@Valid @RequestBody NetworkFeeRequest request) {
+		log.info("Received network fee request");
+		BigDecimal fee = walletService.calculateNetworkFee(request);
+		return NetworkFeeResponse.builder()
+				.destinationAddress(request.destinationAddress())
+				.amount(request.amount())
+				.networkFee(fee)
+				.build();
+
+	}
 
 	@GetMapping("/deposits")
 	@ResponseStatus(HttpStatus.OK)

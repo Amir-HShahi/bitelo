@@ -4,6 +4,10 @@ import org.springframework.stereotype.Service;
 
 import dev.burgerman.bitelo.tron.dto.request.GetAccountTransactionsRequest;
 import dev.burgerman.bitelo.tron.dto.request.GetTransactionInfoRequest;
+import dev.burgerman.bitelo.tron.dto.request.CreateTransactionRequest;
+import dev.burgerman.bitelo.tron.dto.request.GetAccountResourceRequest;
+import dev.burgerman.bitelo.tron.dto.response.CreateTransactionResponse;
+import dev.burgerman.bitelo.tron.dto.response.AccountResourceResponse;
 import dev.burgerman.bitelo.tron.dto.response.AccountTransactionsResponse;
 import dev.burgerman.bitelo.tron.dto.response.GetNowBlockResponse;
 import dev.burgerman.bitelo.tron.dto.response.TransactionInfoResponse;
@@ -43,5 +47,18 @@ public class TronGridService {
     public Long getCurrentBlockNumber() {
         GetNowBlockResponse response = getNowBlock();
         return response.getBlock_header().getRaw_data().getNumber();
+    }
+
+    public CreateTransactionResponse createTransaction(CreateTransactionRequest request) {
+        log.info("Creating unsigned transaction: {} -> {} ({} sun)", request.getOwner_address(),
+                request.getTo_address(), request.getAmount());
+        String endpoint = "/wallet/createtransaction";
+        return tronGridClient.post(endpoint, request, CreateTransactionResponse.class);
+    }
+
+    public AccountResourceResponse getAccountResource(GetAccountResourceRequest request) {
+        log.info("Fetching account resources for address: {}", request.getAddress());
+        String endpoint = "/wallet/getaccountresource";
+        return tronGridClient.post(endpoint, request, AccountResourceResponse.class);
     }
 }

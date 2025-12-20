@@ -1,6 +1,7 @@
 package dev.burgerman.bitelo.services;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
 
@@ -11,12 +12,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.burgerman.bitelo.model.DepositWallet;
 import dev.burgerman.bitelo.model.User;
+import dev.burgerman.bitelo.model.dto.NetworkFeeRequest;
 import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.exception.DomainException;
 import dev.burgerman.bitelo.repository.DepositWalletRepo;
 import dev.burgerman.bitelo.tron.client.TronGridService;
+import dev.burgerman.bitelo.tron.dto.request.CreateTransactionRequest;
 import dev.burgerman.bitelo.tron.dto.request.GetAccountTransactionsRequest;
 import dev.burgerman.bitelo.tron.dto.response.AccountTransactionsResponse;
+import dev.burgerman.bitelo.tron.dto.response.CreateTransactionResponse;
 import dev.burgerman.bitelo.util.AesEncryptionUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,6 +64,27 @@ public class WalletService {
         }
     }
 
+    public BigDecimal calculateNetworkFee(NetworkFeeRequest request) {
+        // Convert TRX to sun properly
+        long amountSun = request.amount()
+                .multiply(BigDecimal.valueOf(1_000_000L))
+                .longValue();
+
+        CreateTransactionRequest txRequest = CreateTransactionRequest.builder()
+                .owner_address("TUfNRs2izguHSGYT4YowhNY1kXwGLzYtsk") // TODO
+                .to_address(request.destinationAddress())
+                .amount(amountSun)
+                .visible(true)
+                .build();
+
+        CreateTransactionResponse response = tronService.createTransaction(txRequest);
+        long bandwidth = response.estimateBandwidth();
+        long feeInSun = bandwidth * 1000;
+
+        return BigDecimal.valueOf(feeInSun)
+                .divide(BigDecimal.valueOf(1_000_000L), 6, RoundingMode.HALF_UP);
+    }
+
     @Scheduled(fixedRate = 10000)
     public void monitorDeposits() {
         log.info("Monitoring incoming deposits");
@@ -68,15 +93,11 @@ public class WalletService {
         for (DepositWallet depositWallet : wallets) {
             try {
                 String address = depositWallet.getBlockchainAddress();
-                // Long lastCheckTime = depositWallet.getLastCheckedAt() != null
-                //         ? depositWallet.getLastCheckedAt().toEpochMilli()
-                //         : System.currentTimeMillis() - 60000; // last minute if null
 
                 GetAccountTransactionsRequest request = GetAccountTransactionsRequest.builder()
                         .address(address)
                         .onlyConfirmed(true)
                         .onlyTo(true)
-                        // .minTimestamp(lastCheckTime)
                         .build();
 
                 AccountTransactionsResponse response = tronService.getAccountTransactions(request);
