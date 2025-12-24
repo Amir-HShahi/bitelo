@@ -16,12 +16,12 @@ import jakarta.persistence.LockModeType;
 public interface UserRepo extends JpaRepository<User, UUID> {
     Optional<User> findByPhoneNumber(String phoneNumber);
 
-    @Query("SELECT u FROM User u WHERE u.phoneNumber = :identifier OR u.username = :identifier")
+    @Query("SELECT u FROM User u WHERE u.phoneNumber = :identifier OR u.handle = :identifier")
     Optional<User> findByPhoneNumberOrUsername(@Param("identifier") String identifier);
 
     boolean existsByPhoneNumber(String phoneNumber);
 
-    Optional<User> findByUsername(String username);
+    Optional<User> findByHandle(String handle);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM User u WHERE u.id = :userId")

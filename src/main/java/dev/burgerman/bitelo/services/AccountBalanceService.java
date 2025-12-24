@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.burgerman.bitelo.model.AccountBalance;
 import dev.burgerman.bitelo.model.DepositTransaction;
+import dev.burgerman.bitelo.model.LedgerEntry;
+import dev.burgerman.bitelo.model.Transaction;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.dto.WithdrawRequest;
 import dev.burgerman.bitelo.model.enums.DepositTxStatus;
@@ -107,5 +109,32 @@ public class AccountBalanceService {
         if (balance.compareTo(totalDeduction) < 0) {
             throw new BadRequestException("Insufficient funds for withdrawal", DomainErrorType.INSUFFICIENT_FUNDS);
         }
+    }
+
+    public void ensureSufficientBalance(User user, BigDecimal amount) {
+        AccountBalance accountBalance = user.getBalance();
+        BigDecimal balance = accountBalance.getBalance();
+        if (balance.compareTo(amount) < 0) {
+            throw new BadRequestException("Insufficient funds", DomainErrorType.INSUFFICIENT_FUNDS);
+        }
+    }
+
+    public LedgerEntry transfer(Transaction tx) {
+        ensureSufficientBalance(tx.getFromUser(), tx.getAmount());
+        AccountBalance fromBalance = tx.getFromUser().getBalance();
+        BigDecimal fromBeforeBalance = fromBalance.getBalance();
+        AccountBalance toBalance = tx.getToUser().getBalance();
+        BigDecimal toBeforeBalance = toBalance.getBalance();
+        fromBalance.setBalance(fromBalance.getBalance().subtract(tx.getAmount()));
+        toBalance.setBalance(toBalance.getBalance().add(tx.getAmount()));
+        fromBalance = accountBalanceRepo.save(fromBalance);
+        toBalance = accountBalanceRepo.save(toBalance);
+        LedgerEntry ledgerEntry = ledgerEntryService.recordTransfer(
+                tx,
+                fromBeforeBalance,
+                fromBalance,
+                toBeforeBalance,
+                toBalance);
+        return ledgerEntry;
     }
 }

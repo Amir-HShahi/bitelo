@@ -14,13 +14,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.burgerman.bitelo.mapper.AccountBalanceMapper;
 import dev.burgerman.bitelo.mapper.LedgerMapper;
+import dev.burgerman.bitelo.model.AccountBalance;
 import dev.burgerman.bitelo.model.DepositWallet;
 import dev.burgerman.bitelo.model.LedgerEntry;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.annotation.swagger.ApiBearerAuth;
 import dev.burgerman.bitelo.model.annotation.swagger.ApiInternalServerErrorResponse;
 import dev.burgerman.bitelo.model.annotation.swagger.ApiUnauthorizedResponse;
+import dev.burgerman.bitelo.model.dto.AccountBalanceResponse;
 import dev.burgerman.bitelo.model.dto.DepositAddressResponse;
 import dev.burgerman.bitelo.model.dto.LedgerResponse;
 import dev.burgerman.bitelo.model.dto.NetworkFeeRequest;
@@ -47,6 +50,31 @@ import lombok.extern.slf4j.Slf4j;
 public class WalletController {
 	private final WalletService walletService;
 	private final LedgerEntryService ledgerEntryService;
+
+	@GetMapping("/balance")
+	@ResponseStatus(HttpStatus.OK)
+	@ApiUnauthorizedResponse
+	@ApiResponse(responseCode = "200", description = "Current wallet balance returned successfully")
+	@Operation(summary = "Wallet Balance", description = "Returns the current wallet balance of the authenticated user")
+	public AccountBalanceResponse getBalance(@AuthenticationPrincipal User user) {
+		log.info("Received balance request for user: {}", user.getId());
+		AccountBalance accountBalance = user.getBalance();
+		return AccountBalanceMapper.toAccountBalanceResponse(accountBalance);
+	}
+
+	@GetMapping("/transactions")
+	@ResponseStatus(HttpStatus.OK)
+	@ApiUnauthorizedResponse
+	@ApiResponse(responseCode = "200", description = "List of transactions returned successfully")
+	@Operation(summary = "List Transactions", description = "Returns a list of all ledger transactions for the authenticated user")
+	public List<LedgerResponse> listTransactions(
+			@AuthenticationPrincipal User user) {
+		log.info("Listing all transactions for user: {}", user.getId());
+		List<LedgerEntry> ledgerEntries = ledgerEntryService.getLedgerEntriesByUser(user);
+		return ledgerEntries.stream()
+				.map(LedgerMapper::toLedgerResponse)
+				.toList();
+	}
 
 	@GetMapping("/deposit-address")
 	@ResponseStatus(HttpStatus.OK)

@@ -46,7 +46,7 @@ public class UserService {
         ensureUserNotExists(request);
         log.info("Registering user with provided request");
         User user = new User();
-        user.setUsername(request.username());
+        user.setHandle(request.username());
         user.setPhoneNumber(request.phoneNumber());
         user.setPasswordHash(getEncoder().encode(request.password()));
         String secret = google2faService.generateSecretKey(user);
@@ -105,7 +105,7 @@ public class UserService {
     }
 
     public void updateUsername(User user, String newUsername) {
-        user.setUsername(newUsername);
+        user.setHandle(newUsername);
         userRepo.save(user);
     }
 
