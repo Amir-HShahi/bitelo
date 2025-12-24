@@ -12,9 +12,10 @@ public class RestTemplateConfig {
 
     @Bean
     RestTemplate restTemplate(RestTemplateBuilder builder) {
+        // Set very high timeouts (5 minutes)
         return builder
-                .connectTimeout(Duration.ofSeconds(5))
-                .readTimeout(Duration.ofSeconds(10))
+                .connectTimeout(Duration.ofMinutes(5))
+                .readTimeout(Duration.ofMinutes(5))
                 .build();
     }
 }
