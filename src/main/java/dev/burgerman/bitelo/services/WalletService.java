@@ -13,13 +13,17 @@ import org.springframework.transaction.annotation.Transactional;
 import dev.burgerman.bitelo.model.DepositWallet;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.dto.NetworkFeeRequest;
+import dev.burgerman.bitelo.model.dto.WithdrawRequest;
+import dev.burgerman.bitelo.model.dto.WithdrawResponse;
 import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.exception.DomainException;
 import dev.burgerman.bitelo.repository.DepositWalletRepo;
 import dev.burgerman.bitelo.tron.client.TronGridService;
+import dev.burgerman.bitelo.tron.dto.request.BroadcastTransactionRequest;
 import dev.burgerman.bitelo.tron.dto.request.CreateTransactionRequest;
 import dev.burgerman.bitelo.tron.dto.request.GetAccountTransactionsRequest;
 import dev.burgerman.bitelo.tron.dto.response.AccountTransactionsResponse;
+import dev.burgerman.bitelo.tron.dto.response.BroadcastTransactionResponse;
 import dev.burgerman.bitelo.tron.dto.response.CreateTransactionResponse;
 import dev.burgerman.bitelo.util.AesEncryptionUtil;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +41,8 @@ public class WalletService {
     private final DepositWalletRepo depositWalletRepo;
     private final DepositTransactionService depositTransactionService;
     private final TronGridService tronService;
+    private final CentralWalletService centralWalletService;
+    private final AccountBalanceService accountBalanceService;
 
     @Transactional
     public void createDepositWallet(User user) {
@@ -65,13 +71,10 @@ public class WalletService {
     }
 
     public BigDecimal calculateNetworkFee(NetworkFeeRequest request) {
-        // Convert TRX to sun properly
-        long amountSun = request.amount()
-                .multiply(BigDecimal.valueOf(1_000_000L))
-                .longValue();
+        long amountSun = trxToSun(request.amount());
 
         CreateTransactionRequest txRequest = CreateTransactionRequest.builder()
-                .owner_address("TUfNRs2izguHSGYT4YowhNY1kXwGLzYtsk") // TODO
+                .owner_address(centralWalletService.getCentralWallet().getAddress())
                 .to_address(request.destinationAddress())
                 .amount(amountSun)
                 .visible(true)
@@ -81,8 +84,7 @@ public class WalletService {
         long bandwidth = response.estimateBandwidth();
         long feeInSun = bandwidth * 1000;
 
-        return BigDecimal.valueOf(feeInSun)
-                .divide(BigDecimal.valueOf(1_000_000L), 6, RoundingMode.HALF_UP);
+        return sunToTrx(feeInSun);
     }
 
     @Scheduled(fixedRate = 10000)
@@ -115,5 +117,59 @@ public class WalletService {
                 log.error("Error monitoring deposits for wallet: {}", depositWallet.getId(), e);
             }
         }
+    }
+
+    public WithdrawResponse processWithdrawRequest(User user, WithdrawRequest request) {
+        accountBalanceService.validateSufficientFunds(user, request);
+        String privateKeyHex = AesEncryptionUtil
+                .decrypt(centralWalletService.getCentralWallet().getEncryptedPrivateKey(), encryptionPassword);
+
+        withdrawFromCentralWallet(
+                request.amount(),
+                request.toAddress(),
+                privateKeyHex);
+
+        accountBalanceService.debitWithdraw(user, request.amount(), request.toAddress());
+
+        return WithdrawResponse.builder()
+                .message("Done")
+                .address(request.toAddress())
+                .amount(request.amount())
+                .fee(BigDecimal.valueOf(0.27))
+                .build();
+    }
+
+    private BroadcastTransactionResponse withdrawFromCentralWallet(BigDecimal amount, String toAddress,
+            String privateKeyHex) {
+        long amountSun = trxToSun(amount);
+
+        CreateTransactionRequest txRequest = CreateTransactionRequest.builder()
+                .owner_address(centralWalletService.getCentralWallet().getAddress())
+                .to_address(toAddress)
+                .amount(amountSun)
+                .visible(true)
+                .build();
+
+        CreateTransactionResponse unsignedTx = tronService.createTransaction(txRequest);
+        BroadcastTransactionRequest signedTx = tronService.signTransaction(unsignedTx, privateKeyHex);
+        BroadcastTransactionResponse broadcastResponse = tronService.broadcastTransaction(signedTx);
+
+        if (!broadcastResponse.getResult()) {
+            throw new DomainException("Failed to broadcast withdrawal transaction", DomainErrorType.BROADCAST_FAILED);
+        }
+
+        return broadcastResponse;
+    }
+
+    private long trxToSun(BigDecimal trx) {
+        long amountSun = trx
+                .multiply(BigDecimal.valueOf(1_000_000L))
+                .longValue();
+        return amountSun;
+    }
+
+    private BigDecimal sunToTrx(long sun) {
+        return BigDecimal.valueOf(sun)
+                .divide(BigDecimal.valueOf(1_000_000L), 6, RoundingMode.HALF_UP);
     }
 }

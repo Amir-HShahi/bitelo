@@ -8,11 +8,20 @@ import dev.burgerman.bitelo.tron.dto.request.CreateTransactionRequest;
 import dev.burgerman.bitelo.tron.dto.request.GetAccountResourceRequest;
 import dev.burgerman.bitelo.tron.dto.response.CreateTransactionResponse;
 import dev.burgerman.bitelo.tron.dto.response.AccountResourceResponse;
+import dev.burgerman.bitelo.tron.dto.response.BroadcastTransactionResponse;
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
+import dev.burgerman.bitelo.model.exception.DomainException;
+import dev.burgerman.bitelo.tron.dto.request.BroadcastTransactionRequest;
 import dev.burgerman.bitelo.tron.dto.response.AccountTransactionsResponse;
 import dev.burgerman.bitelo.tron.dto.response.GetNowBlockResponse;
 import dev.burgerman.bitelo.tron.dto.response.TransactionInfoResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.bouncycastle.jcajce.provider.digest.SHA256;
+import org.bouncycastle.util.encoders.Hex;
+import java.util.List;
+
+import org.tron.trident.core.key.KeyPair;
 
 @Service
 @Slf4j
@@ -60,5 +69,37 @@ public class TronGridService {
         log.info("Fetching account resources for address: {}", request.getAddress());
         String endpoint = "/wallet/getaccountresource";
         return tronGridClient.post(endpoint, request, AccountResourceResponse.class);
+    }
+
+    public BroadcastTransactionResponse broadcastTransaction(BroadcastTransactionRequest signedTransaction) {
+        log.info("Broadcasting signed transaction: {}", signedTransaction.getTxID());
+        String endpoint = "/wallet/broadcasttransaction";
+        return tronGridClient.post(endpoint, signedTransaction, BroadcastTransactionResponse.class);
+    }
+
+    public BroadcastTransactionRequest signTransaction(
+            CreateTransactionResponse unsignedTx,
+            String privateKeyHex) {
+        try {
+            // 1. Hash the raw data
+            byte[] rawData = Hex.decode(unsignedTx.getRaw_data_hex());
+            SHA256.Digest digest = new SHA256.Digest();
+            byte[] hash = digest.digest(rawData);
+
+            // 2. Sign with ECKey (from trident)
+            KeyPair keyPair = new KeyPair(privateKeyHex);
+
+            byte[] signatureBytes = KeyPair.signTransaction(hash, keyPair);
+
+            return BroadcastTransactionRequest.builder()
+                    .txID(unsignedTx.getTxID())
+                    .raw_data_hex(unsignedTx.getRaw_data_hex())
+                    .signature(List.of(Hex.toHexString(signatureBytes)))
+                    .visible(true)
+                    .build();
+
+        } catch (Exception e) {
+            throw new DomainException("Transaction signing failed", DomainErrorType.SIGNING_FAILED);
+        }
     }
 }

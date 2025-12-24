@@ -2,6 +2,10 @@ package dev.burgerman.bitelo.util;
 
 import javax.crypto.*;
 import javax.crypto.spec.*;
+
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
+import dev.burgerman.bitelo.model.exception.DomainException;
+
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
@@ -41,24 +45,27 @@ public abstract class AesEncryptionUtil {
         return Base64.getEncoder().encodeToString(buffer.array());
     }
 
-    public static String decrypt(String encrypted, String password) throws Exception {
+    public static String decrypt(String encrypted, String password) {
+        try {
+            byte[] decoded = Base64.getDecoder().decode(encrypted);
+            ByteBuffer buffer = ByteBuffer.wrap(decoded);
 
-        byte[] decoded = Base64.getDecoder().decode(encrypted);
-        ByteBuffer buffer = ByteBuffer.wrap(decoded);
+            byte[] salt = new byte[SALT_SIZE];
+            byte[] iv = new byte[IV_SIZE];
+            byte[] cipherText = new byte[buffer.remaining() - SALT_SIZE - IV_SIZE];
 
-        byte[] salt = new byte[SALT_SIZE];
-        byte[] iv = new byte[IV_SIZE];
-        byte[] cipherText = new byte[buffer.remaining() - SALT_SIZE - IV_SIZE];
+            buffer.get(salt);
+            buffer.get(iv);
+            buffer.get(cipherText);
 
-        buffer.get(salt);
-        buffer.get(iv);
-        buffer.get(cipherText);
+            SecretKey key = deriveKey(password.toCharArray(), salt);
 
-        SecretKey key = deriveKey(password.toCharArray(), salt);
+            Cipher cipher = Cipher.getInstance(AES_ALGO);
+            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_LENGTH, iv));
 
-        Cipher cipher = Cipher.getInstance(AES_ALGO);
-        cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_LENGTH, iv));
-
-        return new String(cipher.doFinal(cipherText), StandardCharsets.UTF_8);
+            return new String(cipher.doFinal(cipherText), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            throw new DomainException("Failed to decrypt", DomainErrorType.DECRYPT_FAILED);
+        }
     }
 }

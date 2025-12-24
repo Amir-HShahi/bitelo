@@ -158,6 +158,11 @@
             <artifactId>trident</artifactId>
             <version>0.9.2</version>
         </dependency>
+        <!-- <dependency>
+            <groupId>org.web3j</groupId>
+            <artifactId>crypto</artifactId>
+            <version>5.0.0</version>
+        </dependency> -->
     </dependencies>
 
     <build>

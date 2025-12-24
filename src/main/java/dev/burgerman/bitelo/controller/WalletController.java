@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import dev.burgerman.bitelo.mapper.LedgerMapper;
-import dev.burgerman.bitelo.model.DepositTransaction;
 import dev.burgerman.bitelo.model.DepositWallet;
 import dev.burgerman.bitelo.model.LedgerEntry;
 import dev.burgerman.bitelo.model.User;
@@ -61,17 +60,17 @@ public class WalletController {
 		return new DepositAddressResponse(depositWallet.getBlockchainAddress());
 	}
 
-	// @PostMapping("/withdraw")
-	// @ResponseStatus(HttpStatus.ACCEPTED)
-	// @ApiUnauthorizedResponse
-	// @ApiResponse(responseCode = "202", description = "Withdraw request accepted for processing")
-	// @Operation(summary = "Withdraw funds", description = "Creates a withdrawal transaction for the authenticated user")
-	// public WithdrawResponse withdraw(
-	// 		@AuthenticationPrincipal User user,
-	// 		@Valid @RequestBody WithdrawRequest request) {
-	// 	log.info("Received withdraw request from user: {}", user.getId());
-	// 	return;
-	// }
+	@PostMapping("/withdraw")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	@ApiUnauthorizedResponse
+	@ApiResponse(responseCode = "202", description = "Withdraw request accepted for processing")
+	@Operation(summary = "Withdraw funds", description = "Creates a withdrawal transaction for the authenticated user")
+	public WithdrawResponse withdraw(
+			@AuthenticationPrincipal User user,
+			@Valid @RequestBody WithdrawRequest request) {
+		log.info("Received withdraw request from user: {}", user.getId());
+		return walletService.processWithdrawRequest(user, request);
+	}
 
 	@PostMapping("/estimate-fee")
 	@ResponseStatus(HttpStatus.OK)

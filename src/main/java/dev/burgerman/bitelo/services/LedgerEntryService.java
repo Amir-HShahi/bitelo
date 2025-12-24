@@ -44,6 +44,30 @@ public class LedgerEntryService {
         ledgerEntryRepo.save(ledger);
     }
 
+    @Transactional
+    public void recordWithdrawalTransaction(
+            User user,
+            BigDecimal amount,
+            String destinationAddress,
+            String txId,
+            BigDecimal balanceBefore,
+            BigDecimal balanceAfter) {
+        log.info("Creating ledger entry for withdrawal transaction: {}", txId);
+
+        LedgerEntry ledger = LedgerEntry.builder()
+                .amount(amount.negate()) // Negative for debit
+                .balanceBefore(balanceBefore)
+                .balanceAfter(balanceAfter)
+                .user(user)
+                .type(LedgerType.WITHDRAWAL)
+                .reference("WithdrawalTransaction")
+                .sourceEntityId(null) // Or withdrawalTransaction.getId()
+                .metadata("Withdrawal to " + destinationAddress + ", txId: " + txId)
+                .build();
+
+        ledgerEntryRepo.save(ledger);
+    }
+
     public List<LedgerEntry> getLedgerEntriesByUserAndType(User user, LedgerType type) {
         log.info("Fetching ledger entries for user: {} and type: {}", user.getId(), type);
         return ledgerEntryRepo.findByUserAndTypeOrderByCreatedAtDesc(user, type);

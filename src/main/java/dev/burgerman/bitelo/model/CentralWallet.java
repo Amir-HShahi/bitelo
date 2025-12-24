@@ -17,6 +17,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -29,6 +30,7 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 public class CentralWallet {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -42,6 +44,7 @@ public class CentralWallet {
     private String encryptedPrivateKey;
 
     @Column(name = "is_hot", nullable = false)
+    @Builder.Default
     private boolean isHot = true;
 
     @Column(name = "threshold_to_sweep", precision = 30, scale = 18)
