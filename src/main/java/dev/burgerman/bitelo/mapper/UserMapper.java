@@ -7,7 +7,7 @@ public abstract class UserMapper {
     public static GetProfileResponse toGetProfileResponse(User user) {
         return new GetProfileResponse(
                 user.getId().toString(),
-                user.getUsername(),
+                user.getHandle(),
                 user.getPhoneNumber(),
                 user.getFirstName(),
                 user.getLastName(),

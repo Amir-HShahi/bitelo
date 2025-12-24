@@ -88,6 +88,10 @@ cloudinary:
   api-key: 693357988799946
   api-secret: BnU2kEEq8OmW6_YTLTs8C6vWiPo
 
+# CryptoPanic API configuration
+cryptopanic:
+  api-key: b4caa4500c89fc27688cdb49cb6f95adf1cdb926
+
 # Key encryption password
 KEY_ENCRYPTION_PASSWORD: hOVpnuWcIdxJAH61jrnvWNelhGi732KM91Da9k/ciN4=
 
@@ -95,3 +99,9 @@ KEY_ENCRYPTION_PASSWORD: hOVpnuWcIdxJAH61jrnvWNelhGi732KM91Da9k/ciN4=
 TRON_GRID_API_BASE_URL: https://api.shasta.trongrid.io
 
 TRON_GRID_API_KEY: eb96fc02-8f3a-4718-a452-29c0be531a58
+
+github:
+  ai:
+    token: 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
+    endpoint: https://models.github.ai/inference/chat/completions
+    model: xai/grok-3
