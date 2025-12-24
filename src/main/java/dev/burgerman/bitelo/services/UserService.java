@@ -4,11 +4,13 @@ import java.io.IOException;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import dev.burgerman.bitelo.listener.events.UserCreationEvent;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.dto.LoginRequest;
 import dev.burgerman.bitelo.model.dto.RegistrationRequest;
@@ -37,6 +39,7 @@ public class UserService {
     private final JwtTokenService jwtTokenService;
     private final RefreshTokenService refreshTokenService;
     private final CloudinaryService cloudinaryService;
+    public final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public User registerUser(RegistrationRequest request) {
@@ -48,7 +51,9 @@ public class UserService {
         user.setPasswordHash(getEncoder().encode(request.password()));
         String secret = google2faService.generateSecretKey(user);
         user.setGoogle2FASecretCode(secret);
-        return userRepo.save(user);
+        user = userRepo.save(user);
+        eventPublisher.publishEvent(new UserCreationEvent(user));
+        return user;
     }
 
     public User loginUser(LoginRequest request) {
