@@ -19,6 +19,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -37,7 +38,7 @@ public class User implements UserDetails {
     private UUID id;
 
     @Column(length = 30, nullable = false, unique = true)
-    private String username;
+    private String handle;
 
     @Column(length = 20, nullable = false, unique = true)
     private String phoneNumber;
@@ -70,6 +71,7 @@ public class User implements UserDetails {
     private String google2FASecretCode;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
+    @JsonIgnore
     private List<Otp> userOtps;
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)

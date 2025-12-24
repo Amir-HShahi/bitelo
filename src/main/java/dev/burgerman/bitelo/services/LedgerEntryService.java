@@ -7,11 +7,14 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.burgerman.bitelo.model.AccountBalance;
 import dev.burgerman.bitelo.model.DepositTransaction;
 import dev.burgerman.bitelo.model.LedgerEntry;
+import dev.burgerman.bitelo.model.Transaction;
 import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.enums.LedgerType;
+import dev.burgerman.bitelo.model.enums.TransactionType;
 import dev.burgerman.bitelo.model.exception.NotFoundException;
 import dev.burgerman.bitelo.repository.LedgerEntryRepo;
 import lombok.RequiredArgsConstructor;
@@ -94,5 +97,41 @@ public class LedgerEntryService {
                 .filter(entry -> LedgerType.WITHDRAWAL.equals(entry.getType()))
                 .orElseThrow(() -> new NotFoundException("Withdraw ledger not found for id: " + id,
                         DomainErrorType.LEDGER_NOT_FOUND));
+    }
+
+    public LedgerEntry recordTransfer(Transaction tx, BigDecimal fromBeforeBalance, AccountBalance fromBalance,
+            BigDecimal toBeforeBalance, AccountBalance toBalance) {
+        log.info("Creating ledger entries for transfer transaction: {}", tx.getId());
+
+        LedgerEntry fromLedger = LedgerEntry.builder()
+                .amount(tx.getAmount().negate())
+                .balanceBefore(fromBeforeBalance)
+                .balanceAfter(fromBalance.getBalance())
+                .user(fromBalance.getUser())
+                .type(tx.getType() == TransactionType.TRANSFER ? LedgerType.TRANSFER : LedgerType.PAY)
+                .reference("TransferTransaction")
+                .sourceEntityId(tx.getId())
+                .metadata("Transfer to user " + toBalance.getUser().getId() + ", amount: " + tx.getAmount())
+                .build();
+
+        fromLedger = ledgerEntryRepo.save(fromLedger);
+
+        LedgerEntry toLedger = LedgerEntry.builder()
+                .amount(tx.getAmount())
+                .balanceBefore(toBeforeBalance)
+                .balanceAfter(toBalance.getBalance())
+                .user(toBalance.getUser())
+                .type(tx.getType() == TransactionType.TRANSFER ? LedgerType.TRANSFER : LedgerType.PAY)
+                .reference("TransferTransaction")
+                .sourceEntityId(tx.getId())
+                .metadata("Transfer from user " + fromBalance.getUser().getId() + ", amount: " + tx.getAmount())
+                .build();
+
+        ledgerEntryRepo.save(toLedger);
+
+        log.info("Successfully created ledger entries for transfer from user {} to user {}",
+                fromBalance.getUser().getId(), toBalance.getUser().getId());
+
+        return fromLedger;
     }
 }
