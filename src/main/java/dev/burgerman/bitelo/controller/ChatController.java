@@ -41,7 +41,7 @@ public class ChatController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Start a new chat session", description = "Initializes a new AI chat session with optional context (news, market, wallet).")
     @ApiResponse(responseCode = "201", description = "Chat session created")
-    @RateLimit(maxAttempts = 1, windowMinutes = 1)
+    @RateLimit(maxAttempts = 1, windowMinutes = 3)
     public ChatResponse startChat(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody StartChatRequest request) {
@@ -53,7 +53,7 @@ public class ChatController {
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Send a chat message", description = "Sends a message to an existing chat session and receives AI response.")
     @ApiResponse(responseCode = "200", description = "Message processed and response generated")
-    @RateLimit(maxAttempts = 1, windowMinutes = 1)
+    @RateLimit(maxAttempts = 1, windowMinutes = 3)
     public MessageResponse sendMessage(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody ChatMessageRequest request) {

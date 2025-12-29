@@ -10,6 +10,7 @@ import dev.burgerman.bitelo.model.LedgerEntry;
 import dev.burgerman.bitelo.model.PaymentRequest;
 import dev.burgerman.bitelo.model.Transaction;
 import dev.burgerman.bitelo.model.User;
+import dev.burgerman.bitelo.model.dto.UserInfoResponse;
 import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.enums.PaymentRequestStatus;
 import dev.burgerman.bitelo.model.enums.TransactionStatus;
@@ -115,5 +116,30 @@ public class PaymentService {
                 }
 
                 return paymentRequest;
+        }
+
+        public UserInfoResponse getUserInfoByUsername(String username) {
+                User user = userRepo.findByHandle(username)
+                                .orElseThrow(() -> new UserNotFoundException("User not found",
+                                                DomainErrorType.USER_NOT_FOUND));
+                return UserInfoResponse.builder()
+                                .firstName(user.getFirstName())
+                                .lastName(user.getLastName())
+                                .profilePictureUrl(user.getProfilePictureUrl())
+                                .profileThumbnailUrl(user.getProfileThumbnailUrl())
+                                .build();
+        }
+
+        public UserInfoResponse getUserInfoByPaymentId(UUID paymentId) {
+                PaymentRequest paymentRequest = paymentRequestRepo.findById(paymentId)
+                                .orElseThrow(() -> new NotFoundException("Payment request not found",
+                                                DomainErrorType.PAYMENT_REQUEST_NOT_FOUND));
+                User user = paymentRequest.getReceiver();
+                return UserInfoResponse.builder()
+                                .firstName(user.getFirstName())
+                                .lastName(user.getLastName())
+                                .profilePictureUrl(user.getProfilePictureUrl())
+                                .profileThumbnailUrl(user.getProfileThumbnailUrl())
+                                .build();
         }
 }
