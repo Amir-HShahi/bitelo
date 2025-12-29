@@ -26,6 +26,7 @@ import dev.burgerman.bitelo.model.dto.PaymentCreateRequest;
 import dev.burgerman.bitelo.model.dto.PaymentRequestResponse;
 import dev.burgerman.bitelo.model.dto.TransferRequest;
 import dev.burgerman.bitelo.services.PaymentService;
+import dev.burgerman.bitelo.model.dto.UserInfoResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -44,7 +45,7 @@ public class PaymentController {
     private final PaymentService paymentService;
 
     @PostMapping("/transfer")
-    @ResponseStatus(HttpStatus.ACCEPTED)    
+    @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(summary = "Transfer funds to another user", description = "Transfers specified amount from authenticated user to another user by username.")
     @ApiResponse(responseCode = "202", description = "Transfer processed")
     public LedgerResponse transfer(
@@ -85,5 +86,25 @@ public class PaymentController {
             @Valid @RequestBody PayPaymentRequest request) {
         LedgerEntry ledgerEntry = paymentService.payPaymentRequest(user, request.paymentRequestId());
         return LedgerMapper.toLedgerResponse(ledgerEntry);
+    }
+
+    @GetMapping("/user-info/username/{username}")
+    @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Get user info by username", description = "Retrieves user information by username.")
+    @ApiResponse(responseCode = "200", description = "User info retrieved")
+    public UserInfoResponse getUserInfoByUsername(
+            @AuthenticationPrincipal User user,
+            @PathVariable String username) {
+        return paymentService.getUserInfoByUsername(username);
+    }
+
+    @GetMapping("/user-info/payment/{paymentId}")
+    @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Get user info by payment id", description = "Retrieves user information by payment request id.")
+    @ApiResponse(responseCode = "200", description = "User info retrieved")
+    public UserInfoResponse getUserInfoByPaymentId(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID paymentId) {
+        return paymentService.getUserInfoByPaymentId(paymentId);
     }
 }
