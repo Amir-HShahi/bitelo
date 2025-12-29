@@ -105,8 +105,3 @@ github:
     token: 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
     endpoint: https://models.github.ai/inference/chat/completions
     model: xai/grok-3
-
-
-server:
-  address: 127.0.0.1
-  port: 8080
