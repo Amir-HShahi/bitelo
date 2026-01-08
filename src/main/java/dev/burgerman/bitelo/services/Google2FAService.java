@@ -8,6 +8,8 @@ import com.warrenstrange.googleauth.GoogleAuthenticatorKey;
 import com.warrenstrange.googleauth.GoogleAuthenticatorQRGenerator;
 
 import dev.burgerman.bitelo.model.User;
+import dev.burgerman.bitelo.model.enums.DomainErrorType;
+import dev.burgerman.bitelo.model.exception.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -35,13 +37,16 @@ public class Google2FAService {
                 secretKey);
     }
 
-    public boolean verifyCode(User user, String code) {
+    public void verifyCode(User user, String code) {
         String userId = user.getId().toString();
         log.info("2FA verification attempt for user: {}", userId);
         try {
             log.info("Authorizing user {} google 2FA code", userId);
             int intCode = Integer.parseInt(code);
-            return gAuth.authorize(user.getGoogle2FASecretCode(), intCode);
+            boolean isValid = gAuth.authorize(user.getGoogle2FASecretCode(), intCode);
+            if (!isValid) {
+                throw new BadRequestException(userId, DomainErrorType.INVALID_CREDENTIALS);
+            }
         } catch (NumberFormatException e) {
             log.warn("2FA verification failed for user: {} - invalid format", userId);
             throw new BadCredentialsException("Invalid code provided");
