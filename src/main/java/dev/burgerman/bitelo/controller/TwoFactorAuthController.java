@@ -53,8 +53,7 @@ public class TwoFactorAuthController {
                         @AuthenticationPrincipal User user,
                         @RequestBody VerifyTOTPRequest request) {
 
-                boolean isValid = google2faService.verifyCode(user, request.code());
-                return isValid ? ResponseEntity.ok().build()
-                                : ResponseEntity.badRequest().build();
+                google2faService.verifyCode(user, request.code());
+                return ResponseEntity.ok().build();
         }
 }
