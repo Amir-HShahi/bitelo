@@ -1,99 +1,52 @@
 # CI/CD Pipeline Documentation
 
+This document explains the GitHub Actions workflows in this repository, how they run, the required secrets, and how deployments work. The workflows live in `.github/workflows/` and the helper scripts are in `.github/bash-scripts/`.
+
 ## Overview
 
-Automated pipeline using GitHub Actions for building, testing, and deploying application to cloud server.
+Automated pipeline for building, testing, packaging, and deploying the application.
 
-**Stack:** Java 21, Maven, PostgreSQL 16, Docker, GitHub Container Registry, Ubuntu
+Stack: Java 21, Maven, PostgreSQL 16, Docker, GitHub Container Registry (GHCR).
 
-## Pipeline Flow
+## High-level flow
 
-```
-PR → develop/master
-  ↓
-CI: Build & Test (develop or master)
-  ↓
-Dockerize: Build & Push to GHCR (master only)
-  ↓ (on success)
-Deploy: SSH to Production Server (master only)
-```
+PR → `develop` (CI) → merge to `develop`
+PR → `master` (CI) → on merge to `master` run Dockerize → Deploy
 
 ## Workflows
 
-### 1. CI Workflow (`ci.yml`)
+### CI (`ci.yml`)
+- Triggers: pull requests to `develop` and `master` and pushes to `develop`.
+- Runs JDK 21, starts PostgreSQL service (Postgres 16), and runs:
 
-**Triggers:** PR to `master` or `develop`
+```bash
+mvn -B clean verify
+```
 
-**Steps:**
-- Sets up JDK 21 + PostgreSQL 16
-- Runs `mvn clean verify`
-- Validates all tests pass
+- Purpose: compile, run unit and integration tests, and fail fast on regressions.
 
-### 2. Dockerize Workflow (`docker.yml`)
+### Dockerize (`docker.yml`)
+- Triggers: push/merge to `master` (or a tag depending on workflow config).
+- Steps: run CI, build production Docker image, tag, and push to GHCR (`ghcr.io/{owner}/{repo}/bitelo-api:latest`).
+- Requires: `GHCR_TOKEN` or `GITHUB_TOKEN` with `packages:write` permissions.
 
-**Triggers:** PR to `master` only
+### Deploy (`deploy.yml`)
+- Triggers: manual or workflow run-on-success after Dockerize (see workflow file).
+- Steps: SSH to production server and run the deployment script.
+- The repo contains a helper deploy script at `.github/bash-scripts/deploy.sh` which can be used or copied to the server.
 
-**Steps:**
-- Runs CI tests
-- Builds Docker image
-- Pushes to `ghcr.io/{owner}/{repo}/bitelo-api:latest`
+## Deploy script and server setup
 
-**Requires:** `GITHUB_TOKEN` with `write:packages` permission
+Recommended server location for `deploy.sh`: `/opt/burgerman/deploy.sh` (this is where the production server script is expected to live).
 
-### 3. Deploy Workflow (`deploy.yml`)
+What `deploy.sh` typically does:
+- Pull latest image from GHCR
+- Create Docker network if missing
+- Ensure PostgreSQL container exists/starts (persistent data volume)
+- Stop old app container and start the new one on port `8080`
 
-**Triggers:** After successful Dockerize workflows
+Quick server bootstrap (run on the server):
 
-**Steps:**
-- SSH into production server
-- Runs `/opt/burgerman/deploy.sh`
-
-**Requires:** `GITHUB_TOKEN` with `read:packages` permission
-
-## Deployment Script (`deploy.sh`)
-
-**Location:** `/opt/burgerman/deploy.sh` on production server
-
-**What it does:**
-1. Pulls latest image from GHCR
-2. Creates Docker network if needed
-3. Starts/creates PostgreSQL container (persistent data)
-4. Stops old app container
-5. Starts new app container
-6. App runs on port 8080
-
-**Configuration:**
-- App: `bitelo-api` on port 8080
-- DB: `bitelo-db` on port 5432
-- Network: `bitelo-network`
-- Volume: `bitelo-postgres-data`
-
----
-
-## Required Secrets
-
-Configure in `Settings → Secrets and variables → Actions`:
-
-| Secret           | Description                                        |
-| ---------------- | -------------------------------------------------- |
-| `DB_USER`        | PostgreSQL username                                |
-| `DB_PASSWORD`    | PostgreSQL password                                |
-| `DB_DATABASE`    | Database name                                      |
-| `GHCR_TOKEN`     | GitHub Personal Access Token (read/write packages) |
-| `SERVER_HOST`    | Production server URL                              |
-| `SERVER_USER`    | SSH username                                       |
-| `SERVER_SSH_KEY` | Private SSH key                                    |
-
----
-
-## Server Setup
-- Create dedicated user for deploying
-- Generate and save public and private keys for SSH login
-- Setup docker 
-- Save `deploy.sh` script in `/opt/burgerman`
-- Configure firewall and nginx
-
-**Prerequisites:**
 ```bash
 # Install Docker
 curl -fsSL https://get.docker.com -o get-docker.sh
@@ -103,36 +56,64 @@ sudo sh get-docker.sh
 sudo mkdir -p /opt/burgerman
 sudo chown $USER:$USER /opt/burgerman
 
-# Upload and set permissions for deploy.sh
+# Place the deploy script and make it executable
 chmod +x /opt/burgerman/deploy.sh
 ```
 
-## Development Workflow
+## Required secrets (set in the repository `Settings → Secrets and variables → Actions`)
 
-1. Create feature branch → PR to `develop` → CI runs
-2. Merge to `develop`
-3. PR `develop` → `master` → CI + Dockerize run
-4. Merge to `master` → Auto-deploy to production
+- `DB_USER` — PostgreSQL username used by containers or the app.
+- `DB_PASSWORD` — PostgreSQL password.
+- `DB_DATABASE` — Database name.
+- `GHCR_TOKEN` — GitHub Package/Container Registry token (or use `GITHUB_TOKEN` with appropriate permissions).
+- `SERVER_HOST` — Production server host/IP for SSH deploy.
+- `SERVER_USER` — SSH username for deploy.
+- `SERVER_SSH_KEY` — Private SSH key (set as `ssh` secret) for the deploy user.
+
+Additional secrets may be required by the application itself (DB URL, JWT secrets, Cloudinary keys, Tron node RPC credentials). Keep those in the repository or environment-specific secret stores.
+
+## Development and local testing
+
+Run the build and tests locally with Maven:
+
+```bash
+mvn clean verify
+```
+
+Build the Docker image locally:
+
+```bash
+docker build -t bitelo-api:local -f Dockerfile .
+```
 
 ## Troubleshooting
 
-| Issue                         | Solution                                       |
-| ----------------------------- | ---------------------------------------------- |
-| PostgreSQL health check fails | Increase timeout/retries in workflow           |
-| Docker push denied            | Check `GITHUB_TOKEN` has `write:packages`      |
-| SSH connection refused        | Verify `SERVER_HOST` and SSH key setup         |
-| Container won't start         | Check logs: `docker logs bitelo-api`           |
-| Port in use                   | Stop conflicting process: `sudo lsof -i :8080` |
+- PostgreSQL health checks fail: increase the startup timeout in the workflow or ensure the service image tag matches the workflow config.
+- Docker push denied: confirm the token has `packages:write` and `read:packages` as required.
+- SSH connection refused: validate `SERVER_HOST`, `SERVER_USER`, and `SERVER_SSH_KEY` values.
+- Container won't start: inspect logs with `docker logs <container>`.
 
-**View logs:**
+Useful commands on the server:
+
 ```bash
 docker logs bitelo-api
 docker logs bitelo-db
+docker ps -a
 ```
 
-**Restart deployment:**
+To re-run deployment manually on the server:
+
 ```bash
-ssh user@server
+ssh $SERVER_USER@$SERVER_HOST
 cd /opt/burgerman
 ./deploy.sh
 ```
+
+## Where to look next
+
+- Workflow files: [.github/workflows/ci.yml](.github/workflows/ci.yml), [.github/workflows/docker.yml](.github/workflows/docker.yml), [.github/workflows/deploy.yml](.github/workflows/deploy.yml)
+- Deploy script: [.github/bash-scripts/deploy.sh](.github/bash-scripts/deploy.sh)
+
+If you want, I can:
+- Generate a checklist of repository secrets from `application.yml`.
+- Update the workflows to use a centralized `deploy` job with environment protection rules.
