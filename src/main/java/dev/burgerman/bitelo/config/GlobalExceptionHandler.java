@@ -169,6 +169,13 @@ public class GlobalExceptionHandler {
         return buildErrorResponse(ex, req, HttpStatus.TOO_MANY_REQUESTS);
     }
 
+    @ExceptionHandler(NotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ResponseBody
+    public ErrorResponse handleNotFound(NotFoundException ex, HttpServletRequest req) {
+        return buildErrorResponse(ex, req, HttpStatus.NOT_FOUND);
+    }
+
     /*
      * --------------------------------------------------------------------- *
      * 5xx SERVER ERRORS (fallback)
