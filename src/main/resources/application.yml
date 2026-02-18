@@ -27,7 +27,7 @@ spring:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
-      password: ${SPRING_DATA_REDIS_PASSWORD:}
+      password: ${SPRING_DATA_REDIS_PASSWORD:redispass}
       timeout: 2000ms
       jedis:
         pool:
@@ -42,13 +42,13 @@ notification:
     timeout: 10
     templateId: 381908
     username: 39170627814
-    password: ${SMS_PASSWORD:9e1e83b1-be7f-43bb-aa0a-eeadd16a12b9}
+    password: ${SMS_PASSWORD:sms_pass}
 
 # JWT configuration
 jwt:
   expiration:
     ms: 900000
-  secret: ${JWT_SECRET:9c98f666bd0e4e2990a0943cd43cec317e1eff801e203706943efbe0a5972b3808d4b5e11669266867bf1f816ca025556c09399cf17afa52a899d854c2475dfb}
+  secret: ${JWT_SECRET:default_jwt_secret}
   # Refresh token
   refresh:
     expiration:
@@ -86,22 +86,19 @@ springdoc:
 cloudinary:
   cloud-name: drbm5mfsc
   api-key: 693357988799946
-  api-secret: BnU2kEEq8OmW6_YTLTs8C6vWiPo
+  api-secret: ${CLOUDINARY_API_SECRET:cloud_secret}
 
-# CryptoPanic API configuration
-cryptopanic:
-  api-key: b4caa4500c89fc27688cdb49cb6f95adf1cdb926
 
 # Key encryption password
-KEY_ENCRYPTION_PASSWORD: hOVpnuWcIdxJAH61jrnvWNelhGi732KM91Da9k/ciN4=
+KEY_ENCRYPTION_PASSWORD: key_encryption_password
 
 # TRON Node configuration
 TRON_GRID_API_BASE_URL: https://api.shasta.trongrid.io
 
-TRON_GRID_API_KEY: eb96fc02-8f3a-4718-a452-29c0be531a58
+TRON_GRID_API_KEY: EMPTY
 
 github:
   ai:
-    token: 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
+    token: ${GITHUB_AI_TOKEN:none}
     endpoint: https://models.github.ai/inference/chat/completions
     model: xai/grok-3
