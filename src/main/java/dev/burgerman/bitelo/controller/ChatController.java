@@ -18,7 +18,6 @@ import dev.burgerman.bitelo.model.annotation.swagger.ApiInternalServerErrorRespo
 import dev.burgerman.bitelo.model.dto.ChatMessageRequest;
 import dev.burgerman.bitelo.model.dto.ChatResponse;
 import dev.burgerman.bitelo.model.dto.MessageResponse;
-import dev.burgerman.bitelo.model.dto.StartChatRequest;
 import dev.burgerman.bitelo.services.ChatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -43,9 +42,8 @@ public class ChatController {
     @ApiResponse(responseCode = "201", description = "Chat session created")
     @RateLimit(maxAttempts = 1, windowMinutes = 3)
     public ChatResponse startChat(
-            @AuthenticationPrincipal User user,
-            @Valid @RequestBody StartChatRequest request) {
-        Chat chat = chatService.startChat(user, request.context());
+            @AuthenticationPrincipal User user) {
+        Chat chat = chatService.startChat(user);
         return ChatMapper.toChatResponse(chat);
     }
 

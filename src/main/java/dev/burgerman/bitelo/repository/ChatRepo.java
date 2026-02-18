@@ -17,7 +17,5 @@ public interface ChatRepo extends JpaRepository<Chat, UUID> {
 
     List<Chat> findByUserOrderByUpdatedAtDesc(User user);
 
-    List<Chat> findByUserAndContextOrderByUpdatedAtDesc(User user, String context);
-
     void deleteByIdAndUser(UUID id, User user);
 }
