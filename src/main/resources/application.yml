@@ -27,7 +27,7 @@ spring:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
-      password: ${SPRING_DATA_REDIS_PASSWORD:}
+      password: ${SPRING_DATA_REDIS_PASSWORD:redispass}
       timeout: 2000ms
       jedis:
         pool:
@@ -42,13 +42,13 @@ notification:
     timeout: 10
     templateId: 381908
     username: 39170627814
-    password: ${SMS_PASSWORD:}
+    password: ${SMS_PASSWORD:sms_pass}
 
 # JWT configuration
 jwt:
   expiration:
     ms: 900000
-  secret: ${JWT_SECRET:}
+  secret: ${JWT_SECRET:default_jwt_secret}
   # Refresh token
   refresh:
     expiration:
@@ -86,19 +86,19 @@ springdoc:
 cloudinary:
   cloud-name: drbm5mfsc
   api-key: 693357988799946
-  api-secret: ${CLOUDINARY_API_SECRET:}
+  api-secret: ${CLOUDINARY_API_SECRET:cloud_secret}
 
 
 # Key encryption password
-KEY_ENCRYPTION_PASSWORD: ${KEY_ENCRYPTION_PASSWORD:}
+KEY_ENCRYPTION_PASSWORD: key_encryption_password
 
 # TRON Node configuration
 TRON_GRID_API_BASE_URL: https://api.shasta.trongrid.io
 
-TRON_GRID_API_KEY: ${TRON_GRID_API_KEY:}
+TRON_GRID_API_KEY: EMPTY
 
 github:
   ai:
-    token: ${GITHUB_AI_TOKEN:}
+    token: ${GITHUB_AI_TOKEN:none}
     endpoint: https://models.github.ai/inference/chat/completions
     model: xai/grok-3
