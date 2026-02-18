@@ -12,7 +12,6 @@ public class ChatMapper {
     public static ChatResponse toChatResponse(Chat chat) {
         return new ChatResponse(
                 chat.getId(),
-                chat.getContext(),
                 chat.getCreatedAt(),
                 chat.getUpdatedAt(),
                 chat.getMessages().stream()

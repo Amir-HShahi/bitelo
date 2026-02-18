@@ -6,7 +6,6 @@ import dev.burgerman.bitelo.model.User;
 import dev.burgerman.bitelo.model.enums.DomainErrorType;
 import dev.burgerman.bitelo.model.exception.ChatNotFoundException;
 import dev.burgerman.bitelo.model.exception.DomainException;
-import dev.burgerman.bitelo.news.CryptoNewsService;
 import dev.burgerman.bitelo.repository.ChatRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +28,6 @@ import java.util.UUID;
 @Slf4j
 @RequiredArgsConstructor
 public class ChatService {
-    private final CryptoNewsService cryptoNewsService;
     private final ChatRepo chatRepo;
     private final RestTemplate restTemplate;
 
@@ -43,14 +41,13 @@ public class ChatService {
     private String model;
 
     @Transactional
-    public Chat startChat(User user, String context) {
+    public Chat startChat(User user) {
         Chat chat = new Chat();
         chat.setUser(user);
-        chat.setContext(context);
         chat.setMessages(new ArrayList<>());
 
         // Build system message based on context
-        String systemPrompt = buildSystemPrompt(context);
+        String systemPrompt = buildSystemPrompt();
         chat.setSystemPrompt(systemPrompt);
 
         try {
@@ -172,52 +169,12 @@ public class ChatService {
         }
     }
 
-    private String buildSystemPrompt(String context) {
+    private String buildSystemPrompt() {
         StringBuilder prompt = new StringBuilder();
         prompt.append("You are a helpful AI assistant for a crypto wallet application. ");
-
-        switch (context.toLowerCase()) {
-            case "news":
-                List<CryptoNewsService.NewsArticle> news = cryptoNewsService.getLatestNews();
-                String newsContext = cryptoNewsService.formatNewsForAI(news, 10);
-                prompt.append(
-                        "You specialize in providing information about cryptocurrency news and market updates.\n\n");
-                prompt.append(newsContext);
-                break;
-
-            case "market":
-                CryptoNewsService.TronData tronData = cryptoNewsService.getTronData();
-                prompt.append("You specialize in cryptocurrency market analysis.\n\n");
-                prompt.append(formatTronDataForAI(tronData));
-                break;
-
-            case "wallet":
-                prompt.append(
-                        "You help users manage their crypto wallet, make transfers, and understand transactions.");
-                break;
-
-            default:
-                prompt.append("You can help with crypto news, market data, and wallet management.");
-        }
+        prompt.append("You can help with crypto news, market data, and wallet management.");
+        prompt.append("Answer very briefly and concisely.");
 
         return prompt.toString();
-    }
-
-    private String formatTronDataForAI(CryptoNewsService.TronData tronData) {
-        CryptoNewsService.MarketData market = tronData.getMarketData();
-        return String.format(
-                "Current Tron (TRX) Market Data:\n" +
-                        "Price: $%.6f\n" +
-                        "24h Change: %.2f%%\n" +
-                        "7d Change: %.2f%%\n" +
-                        "Market Cap: $%,d\n" +
-                        "Volume 24h: $%,d\n\n" +
-                        "%s",
-                market.getCurrentPriceUSD(),
-                market.getPriceChange24h(),
-                market.getPriceChange7d(),
-                market.getMarketCapUSD(),
-                market.getVolume24hUSD(),
-                cryptoNewsService.formatNewsForAI(tronData.getNews(), 5));
     }
 }
